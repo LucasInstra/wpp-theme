@@ -485,38 +485,31 @@ export function ChatList({
           />
         </div>
 
-        {filter !== 'archived' ? (
-          <div className="mt-2.5 overflow-x-auto px-2 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <GlassTabs
-              size="sm"
-              aria-label={t('Chat filters')}
-              value={filter}
-              onValueChange={(value) => onFilter(value as ChatFilter)}
-              options={[
-                { value: 'all', label: t('All') },
-                { value: 'unread', label: t('Unread') },
-                { value: 'favorites', label: t('Favorites') },
-                { value: 'groups', label: t('Groups') },
-              ]}
-            />
-          </div>
-        ) : null}
-
-        {filter === 'all' && !query.trim() && archivedCount > 0 ? (
-          <button
-            type="button"
-            onClick={() => onFilter('archived')}
-            className="mt-1.5 flex h-11 w-full items-center gap-3 px-3 text-left transition-colors hover:bg-row-hover"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-ink-2 ring-1 ring-chip-border">
-              <ArchiveIcon size={16} />
-            </span>
-            <span className="text-[13.5px] font-medium text-ink">{t('Archived')}</span>
-            {archivedUnreadCount > 0 ? (
-              <span className="ml-auto text-[12px] tabular-nums text-ink-3">{archivedUnreadCount}</span>
-            ) : null}
-          </button>
-        ) : null}
+        <div className="mt-2.5 overflow-x-auto px-2 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <GlassTabs
+            size="sm"
+            aria-label={t('Chat filters')}
+            value={filter}
+            onValueChange={(value) => onFilter(value as ChatFilter)}
+            options={[
+              { value: 'all', label: t('All') },
+              { value: 'unread', label: t('Unread') },
+              { value: 'favorites', label: t('Favorites') },
+              { value: 'groups', label: t('Groups') },
+              ...(archivedCount > 0 || filter === 'archived'
+                ? [
+                    {
+                      value: 'archived',
+                      label:
+                        archivedUnreadCount > 0
+                          ? `${t('Archived')} ${archivedUnreadCount}`
+                          : t('Archived'),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </div>
       </header>
 
       <div className="relative z-0 flex-1 overflow-y-auto pb-2">

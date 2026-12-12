@@ -2881,15 +2881,13 @@ export function Composer({
             if (next) setEmojiOpen(false)
           }}
         >
-          <GlassMenuTrigger asChild>
-            <GlassButton
-              aria-label="Attach"
-              title="Attach"
-              disabled={!!editingPreview}
-              icon={<PlusIcon size={22} />}
-              size="md"
-              className="w-10 !px-0"
-            />
+          <GlassMenuTrigger
+            aria-label="Attach"
+            title="Attach"
+            disabled={!!editingPreview}
+            className="!h-10 w-10 !px-0 !bg-pill text-ink"
+          >
+            <PlusIcon size={20} />
           </GlassMenuTrigger>
           <GlassMenuContent side="top" align="start">
             {ATTACH_OPTIONS.map((option) => {
