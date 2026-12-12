@@ -106,7 +106,7 @@ export function ParticipantInfoDialog({
       />
       <GlassCard
         {...GLASS_CARD_PROPS}
-        className="relative z-10 w-[min(360px,100%)] overflow-hidden rounded-[24px]"
+        className="wui-modal-in relative z-10 w-[min(360px,100%)] overflow-hidden rounded-[24px]"
         role="dialog"
         aria-modal="true"
         aria-label={`${name} contact info`}

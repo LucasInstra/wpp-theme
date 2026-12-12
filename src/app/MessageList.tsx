@@ -1671,7 +1671,7 @@ function ReactionPicker({
     >
       <GlassCard
         {...GLASS_POPOVER_PROPS}
-        className={cn('overflow-hidden', expanded ? 'rounded-3xl' : 'rounded-full')}
+        className={cn('wui-pop-in overflow-hidden', expanded ? 'rounded-3xl' : 'rounded-full')}
       >
         <div className="p-1.5">
           <div className="flex items-center gap-0.5">
@@ -3699,7 +3699,7 @@ export function MessageList({
                           message.fromMe ? 'right-0' : 'left-0',
                         )}
                       >
-                        <GlassCard {...GLASS_POPOVER_PROPS} className="w-full rounded-2xl">
+                        <GlassCard {...GLASS_POPOVER_PROPS} className="wui-pop-in w-full rounded-2xl">
                           <div className="relative z-10 p-2.5 text-ink">
                         <div className="mb-1.5 flex items-center justify-between px-1">
                           <span className="text-[11.5px] font-semibold text-ink-2">
@@ -5396,7 +5396,7 @@ export function ConversationHeader({
           >
             <GlassCard
               {...GLASS_CARD_PROPS}
-              className="max-h-[min(78dvh,600px)] overflow-hidden rounded-[24px]"
+              className="wui-pop-in max-h-[min(78dvh,600px)] origin-top-left overflow-hidden rounded-[24px]"
             >
               <div className="relative z-10 max-h-[min(78dvh,600px)] overflow-y-auto">
                 <ChatInfoDetails

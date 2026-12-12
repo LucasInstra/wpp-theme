@@ -99,7 +99,7 @@ export function ForwardDialog({
         className="absolute inset-0 cursor-default bg-black/45"
       />
       <div className="relative w-full max-w-md">
-        <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-3xl">
+        <GlassCard {...GLASS_CARD_PROPS} className="wui-modal-in w-full overflow-hidden rounded-3xl">
           <div className="flex max-h-[85dvh] flex-col">
             <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
               <div className="min-w-0 flex-1">

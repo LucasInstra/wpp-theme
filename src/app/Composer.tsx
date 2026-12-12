@@ -2162,7 +2162,7 @@ export function Composer({
             onClick={() => setEmojiOpen(false)}
           />
           <div className="absolute bottom-full left-3 z-10 mb-2 h-[430px] max-h-[calc(100dvh-140px)] w-[460px] max-w-[calc(100%-1.5rem)]">
-            <GlassCard {...GLASS_CARD_PROPS} className="h-full w-full overflow-hidden rounded-[24px]">
+            <GlassCard {...GLASS_CARD_PROPS} className="wui-pop-in h-full w-full origin-bottom-left overflow-hidden rounded-[24px]">
               <div className="relative z-10 flex h-full min-h-0 flex-col">
           <div className="shrink-0 px-3 pt-2.5 pb-2">
             <div className="flex items-center gap-2">
@@ -2528,7 +2528,7 @@ export function Composer({
           aria-label="Emoji suggestions"
           className="absolute bottom-full left-3 z-20 mb-2 w-72 max-w-[calc(100%-1.5rem)]"
         >
-          <GlassCard {...GLASS_POPOVER_PROPS} className="w-full overflow-hidden rounded-2xl">
+          <GlassCard {...GLASS_POPOVER_PROPS} className="wui-pop-in w-full origin-bottom-left overflow-hidden rounded-2xl">
             <div className="max-h-64 overflow-y-auto p-1.5">
               <EmojiSpriteProvider texts={emojiShortcodeCandidates.map((item) => item.emoji)}>
                 {emojiShortcodeCandidates.map((item, index) => {
@@ -2570,7 +2570,7 @@ export function Composer({
           aria-label="Mention participant"
           className="absolute bottom-full left-3 z-20 mb-2 w-80 max-w-[calc(100%-1.5rem)]"
         >
-          <GlassCard {...GLASS_POPOVER_PROPS} className="w-full overflow-hidden rounded-2xl">
+          <GlassCard {...GLASS_POPOVER_PROPS} className="wui-pop-in w-full origin-bottom-left overflow-hidden rounded-2xl">
             <div className="max-h-64 overflow-y-auto p-1.5">
               {mentionCandidates.map((participant, index) => {
                 const active = index === mentionIndex
@@ -2849,7 +2849,7 @@ export function Composer({
       {activeReply ? (
         <div className="pointer-events-none absolute inset-x-3 bottom-full z-20 mb-2 flex justify-start">
           <div className="pointer-events-auto max-w-[min(420px,100%)]">
-            <GlassCard {...GLASS_POPOVER_PROPS} className="rounded-2xl">
+            <GlassCard {...GLASS_POPOVER_PROPS} className="wui-pop-in origin-bottom rounded-2xl">
               <div className="relative z-10 inline-flex max-w-full items-center gap-2.5 px-3 py-2">
                 <span className="min-w-0 border-l-[3px] border-accent pl-2.5">
                   <span className="block truncate text-[11.5px] font-semibold text-accent">

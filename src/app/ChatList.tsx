@@ -599,7 +599,7 @@ export function ChatList({
               <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-lg">
                 <GlassCard
                   {...GLASS_CARD_PROPS}
-                  className="max-h-[min(78dvh,620px)] w-full overflow-hidden rounded-[24px]"
+                  className="wui-modal-in max-h-[min(78dvh,620px)] w-full overflow-hidden rounded-[24px]"
                 >
                   <div className="relative z-10 flex max-h-[min(78dvh,620px)] flex-col text-ink">
                 <div className="flex items-center justify-between border-b border-line px-4 py-3">
