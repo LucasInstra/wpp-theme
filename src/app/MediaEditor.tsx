@@ -5,6 +5,7 @@ import {
   GlassButtonGroup,
   GlassButtonGroupItem,
   GlassButtonGroupSeparator,
+  GlassCounter,
   GlassTabs,
 } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
@@ -1243,6 +1244,9 @@ export function MediaEditor({
                 <div className="w-28">
                   <RangeSlider
                     size="sm"
+                    theme="dark"
+                    label=""
+                    showValue={false}
                     min={10}
                     max={100}
                     step={5}
@@ -1300,6 +1304,9 @@ export function MediaEditor({
                   <div className="w-24">
                     <RangeSlider
                       size="sm"
+                      theme="dark"
+                      label=""
+                      showValue={false}
                       min={15}
                       max={100}
                       step={1}
@@ -1308,6 +1315,7 @@ export function MediaEditor({
                       aria-label="Censor strength"
                     />
                   </div>
+                  <GlassCounter value={censorStrength} follow className="w-7 text-right text-[11px] text-white/80" />
                 </div>
               ) : null}
               {censorShape === 'brush' ? (
@@ -1316,6 +1324,9 @@ export function MediaEditor({
                   <div className="w-24">
                     <RangeSlider
                       size="sm"
+                      theme="dark"
+                      label=""
+                      showValue={false}
                       min={0.015}
                       max={0.12}
                       step={0.005}
@@ -1364,6 +1375,9 @@ export function MediaEditor({
                 <div className="w-24">
                   <RangeSlider
                     size="sm"
+                    theme="dark"
+                    label=""
+                    showValue={false}
                     min={0.004}
                     max={0.035}
                     step={0.002}
@@ -1409,6 +1423,9 @@ export function MediaEditor({
                 <div className="w-24">
                   <RangeSlider
                     size="sm"
+                    theme="dark"
+                    label=""
+                    showValue={false}
                     min={0.03}
                     max={0.12}
                     step={0.005}

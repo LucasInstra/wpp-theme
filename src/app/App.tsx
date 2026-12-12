@@ -43,12 +43,42 @@ import { useT } from '../lib/i18n'
 import { NoticeHost } from './NoticeHost'
 import { ForwardDialog } from './ForwardDialog'
 import { Avatar } from './Avatar'
-import { setGlassTempo } from '@/components/liquid-glass/engine'
+import { MENU, configureGlass, setGlassTempo } from '@/components/liquid-glass/engine'
 import { CloseIcon, RefreshIcon, Ticks } from './Icons'
 import { useMessages } from './useMessages'
 
 // Liquid Glass animations run at the kit's quick tempo from the first paint.
 setGlassTempo('quick')
+// Restore the clean, unified pre-v3.4.6 GlassMenu grow animation (no thrown-pill
+// overshoot, no 22% text zoom, subtle blur) while keeping a crisp ~280ms settle.
+configureGlass({
+  menu: {
+    reach: MENU.open,
+    reachBounce: MENU.openBounce,
+    size: MENU.open,
+    sizeBounce: MENU.openBounce,
+    reachAcross: MENU.open,
+    reachAcrossBounce: MENU.openBounce,
+    sizeAcross: MENU.open,
+    sizeAcrossBounce: MENU.openBounce,
+    round: 0.34,
+    roundFrom: 0.35,
+    roundUntil: 0.8,
+    contentFrom: 0.4,
+    contentTo: 0.9,
+    contentBlur: 2,
+    contentZoom: 0,
+  },
+  quickMenu: {
+    open: 0.44,
+    close: 0.28,
+  },
+  cursorLight: {
+    innerRadius: 40,
+    falloffRange: 130,
+    maxMix: 0.65,
+  },
+})
 
 const DEFAULT_LIST_WIDTH = 304
 const MIN_LIST_WIDTH = 240

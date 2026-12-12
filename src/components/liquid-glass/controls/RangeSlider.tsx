@@ -8,6 +8,7 @@ import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Slider, SliderThumb, SliderTrack } from '@ui-sdk/react/slider'
 import { useRef, type PointerEvent } from 'react'
 
+import { GlassCounter } from '../glass-counter'
 import { drawTrack, scaleOptics } from './glass/draw'
 import { PRESS, pressedLens, sliderOptics, stepSpring, saturate, type Spring } from './glass/physics'
 import { useGlassCanvas } from './glass/useGlassCanvas'
@@ -21,6 +22,7 @@ export type RangeSliderProps = {
   max?: number
   step?: number
   label?: string
+  'aria-label'?: string
   /** Submits the value with the form around it under this name. */
   name?: string
   theme?: Theme
@@ -61,6 +63,7 @@ export function RangeSlider({
   max = 100,
   step = 1,
   label = 'Volume',
+  'aria-label': ariaLabel,
   name,
   theme,
   color,
@@ -195,7 +198,7 @@ export function RangeSlider({
       {(label || showValue) && (
         <div className="flex items-center justify-between px-1 text-[13px] font-medium">
           <FieldLabel className="text-neutral-900 dark:text-white">{label}</FieldLabel>
-          {showValue && <span className="text-neutral-500 tabular-nums">{Math.round(current)}</span>}
+          {showValue && <GlassCounter value={Math.round(current)} follow className="text-neutral-500" />}
         </div>
       )}
       <Slider
@@ -230,7 +233,7 @@ export function RangeSlider({
             }}
           />
           {/* The thumb carries the input that takes focus; the canvas draws the glass. */}
-          <SliderThumb className="pointer-events-none size-px" />
+          <SliderThumb aria-label={ariaLabel} className="pointer-events-none size-px" />
         </SliderTrack>
         {endIcon !== 'none' && <Icon name={endIcon} size={Math.max(14, trackHeights[size] + 4)} className="relative z-10" />}
       </Slider>

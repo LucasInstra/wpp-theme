@@ -672,8 +672,8 @@ export function StickerCreator({
 
             <RangeSlider
               size="sm"
-              label={`Zoom (${Math.round(framing.zoom * 100)}%)`}
-              showValue={false}
+              label="Zoom (%)"
+              showValue={true}
               min={25}
               max={400}
               step={5}
