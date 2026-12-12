@@ -4571,12 +4571,33 @@ export function createRealClient(): WaClient {
       },
 
       ack(cb) {
-        return subscribe<any>('chat.msg_ack_change', (payload) => {
+        // In groups, wa-js's chat.msg_ack_change fires per participant receipt
+        // (turning ticks blue as soon as one member reads). Listen to MsgStore's
+        // aggregate change:ack for the true group-wide ack, and only use
+        // chat.msg_ack_change for 1-on-1 chats.
+        const offStore = onNativeStore('MsgStore', [
+          [
+            'change:ack',
+            (model: any) => {
+              const chatId = serialized(model?.id?.remote) || serialized(model?.to)
+              const id = serialized(model?.id)
+              const ack = model?.ack
+              if (!chatId || !id || typeof ack !== 'number') return
+              cb(chatId, [id], ack)
+            },
+          ],
+        ])
+        const offEvent = subscribe<any>('chat.msg_ack_change', (payload) => {
           const chatId = serialized(payload?.chat)
+          if (!chatId || chatId.endsWith('@g.us') || payload?.sender) return
           const ids = (payload?.ids ?? []).map(serialized).filter(Boolean)
-          if (!chatId || ids.length === 0) return
+          if (ids.length === 0) return
           cb(chatId, ids, payload?.ack ?? 0)
         })
+        return () => {
+          offStore()
+          offEvent()
+        }
       },
 
       presence(cb) {
