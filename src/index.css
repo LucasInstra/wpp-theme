@@ -1,0 +1,339 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-wui-theme='dark'] *));
+
+@theme inline {
+  --font-sans: 'SF Pro Text', 'SF Pro Display', 'SF Pro', 'Inter', -apple-system,
+    BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+
+  --color-canvas: var(--wui-canvas);
+  --color-ink: var(--wui-ink);
+  --color-ink-2: var(--wui-ink-2);
+  --color-ink-3: var(--wui-ink-3);
+  --color-accent: var(--wui-accent);
+  --color-accent-soft: var(--wui-accent-soft);
+  --color-solid: var(--wui-solid);
+  --color-line: var(--wui-line);
+  --color-line-strong: var(--wui-line-strong);
+  --color-fill: var(--wui-fill);
+  --color-bubble: var(--wui-bubble);
+  --color-out: var(--wui-out);
+  --color-online: var(--wui-online);
+  --color-avatar: var(--wui-avatar);
+  --color-avatar-ink: var(--wui-avatar-ink);
+  --color-warn-bg: var(--wui-warn-bg);
+  --color-warn-ink: var(--wui-warn-ink);
+  --color-window: var(--wui-window-bg);
+  --color-window-border: var(--wui-window-border);
+  --color-badge: var(--wui-badge);
+  --color-chip: var(--wui-chip);
+  --color-chip-border: var(--wui-chip-border);
+  --color-chip-active: var(--wui-chip-active);
+  --color-row-hover: var(--wui-row-hover);
+  --color-panel-border: var(--wui-panel-border);
+  --color-pill: var(--wui-pill);
+  --color-pill-ring: var(--wui-pill-ring);
+}
+
+:root {
+  --wui-canvas: #ffffff;
+  --wui-ink: #0a0f1c;
+  --wui-ink-2: #5b6b82;
+  --wui-ink-3: #6b7a90;
+  --wui-accent: #0063cc;
+  --wui-accent-soft: rgba(0, 99, 204, 0.12);
+  --wui-solid: #007aff;
+  --wui-badge: #0a63c4;
+  --wui-line: #e3e9f2;
+  --wui-line-strong: #c9d4e4;
+  --wui-fill: rgba(10, 25, 55, 0.045);
+  --wui-bubble: #eef3fa;
+  --wui-out: #d9ecff;
+  --wui-read-tick: #0069b4;
+  --wui-online: #34c759;
+  --wui-avatar: #dfe7f2;
+  --wui-avatar-ink: #46536b;
+  --wui-warn-bg: #fff6dd;
+  --wui-warn-ink: #7a4f00;
+
+  --wui-window-bg: #e8eef6;
+  --wui-window-border: rgba(10, 25, 55, 0.08);
+  --wui-window-shadow:
+    0 40px 90px -32px rgba(10, 25, 55, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  --wui-chip: rgba(255, 255, 255, 0.48);
+  --wui-chip-border: rgba(255, 255, 255, 0.62);
+  --wui-chip-active: #ffffff;
+  --wui-row-hover: rgba(255, 255, 255, 0.5);
+  --wui-panel-border: rgba(17, 27, 33, 0.08);
+  --wui-pill: rgba(255, 255, 255, 0.62);
+  --wui-pill-ring: rgba(10, 25, 55, 0.12);
+
+  color-scheme: light;
+}
+
+:root[data-wui-theme='dark'] {
+  --wui-canvas: #070b14;
+  --wui-ink: #eef4ff;
+  --wui-ink-2: #93a4bd;
+  --wui-ink-3: #7d8ca6;
+  --wui-accent: #409cff;
+  --wui-accent-soft: rgba(64, 156, 255, 0.18);
+  --wui-solid: #0a84ff;
+  --wui-badge: #0a63c4;
+  --wui-line: rgba(140, 170, 220, 0.14);
+  --wui-line-strong: rgba(140, 170, 220, 0.28);
+  --wui-fill: rgba(160, 190, 255, 0.06);
+  --wui-bubble: #111a2b;
+  --wui-out: #0b58c7;
+  --wui-read-tick: #6ff3ff;
+  --wui-online: #30d158;
+  --wui-avatar: #1a2639;
+  --wui-avatar-ink: #c7d6ee;
+  --wui-warn-bg: rgba(58, 45, 12, 0.9);
+  --wui-warn-ink: #ffd60a;
+
+  --wui-window-bg: #03060d;
+  --wui-window-border: rgba(160, 190, 255, 0.12);
+  --wui-window-shadow:
+    0 50px 100px -40px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --wui-chip: rgba(255, 255, 255, 0.07);
+  --wui-chip-border: rgba(255, 255, 255, 0.1);
+  --wui-chip-active: rgba(120, 180, 255, 0.16);
+  --wui-row-hover: rgba(120, 180, 255, 0.06);
+  --wui-panel-border: rgba(140, 170, 220, 0.08);
+  --wui-pill: rgba(10, 20, 40, 0.55);
+  --wui-pill-ring: rgba(160, 200, 255, 0.16);
+
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: #04060d;
+  }
+
+  #root,
+  #wui-root {
+    height: 100%;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'ss03' 1;
+    font-optical-sizing: auto;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  #wui-root {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+  }
+
+  html.wui-on #app {
+    visibility: hidden !important;
+  }
+
+  html.wui-on body {
+    overflow: hidden !important;
+  }
+
+  ::selection {
+    background: rgba(0, 99, 204, 0.22);
+  }
+
+  :root[data-wui-theme='dark'] ::selection {
+    background: rgba(64, 156, 255, 0.32);
+  }
+
+  #wui-root,
+  #root,
+  #wui-root *,
+  #root * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
+  }
+
+  :root[data-wui-theme='dark'] #wui-root,
+  :root[data-wui-theme='dark'] #root,
+  :root[data-wui-theme='dark'] #wui-root *,
+  :root[data-wui-theme='dark'] #root * {
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+
+  #wui-root ::-webkit-scrollbar,
+  #root ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  #wui-root ::-webkit-scrollbar-track,
+  #root ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Windows Chromium draws step arrows at the ends of a scrollbar; the bar
+     itself is the only thing this app wants. */
+  #wui-root ::-webkit-scrollbar-button,
+  #root ::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  #wui-root ::-webkit-scrollbar-corner,
+  #root ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  #wui-root ::-webkit-scrollbar-thumb,
+  #root ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.16);
+    border: 1px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
+  }
+
+  :root[data-wui-theme='dark'] #wui-root ::-webkit-scrollbar-thumb,
+  :root[data-wui-theme='dark'] #root ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid transparent;
+    background-clip: content-box;
+  }
+
+  :focus-visible {
+    outline: 2px solid #007aff;
+    outline-offset: 1px;
+  }
+}
+
+@layer utilities {
+  [data-glass-host] {
+    position: relative;
+    --wui-mx: 50%;
+    --wui-my: 50%;
+    --wui-glow: 0;
+  }
+
+  [data-glass-host]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+      56px circle at var(--wui-mx) var(--wui-my),
+      rgba(255, 255, 255, 0.55),
+      rgba(255, 255, 255, 0.18) 45%,
+      rgba(255, 255, 255, 0) 72%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: var(--wui-glow);
+    pointer-events: none;
+  }
+
+  .wui-input-focus:focus-within {
+    outline: 2px solid #007aff;
+    outline-offset: 1px;
+  }
+
+  .typing-dot {
+    animation: typing-bounce 1.05s ease-in-out infinite;
+  }
+
+  .notice-in {
+    animation: notice-in 160ms ease-out both;
+  }
+
+  .typing-dot:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+
+  .typing-dot:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+
+  /* While the emoji/sticker/attach popup is open, the message hover controls
+     must not appear behind or through the glass. */
+  :root[data-wui-picker-open='true'] [data-message-hover-actions] {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot,
+  .notice-in,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  .transition,
+  .transition-all,
+  .transition-colors,
+  .transition-opacity,
+  .transition-shadow,
+  .transition-transform {
+    transition: none !important;
+  }
+
+  .active\:scale-\[0\.99\]:active {
+    scale: none !important;
+    transform: none !important;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --wui-line: rgba(0, 0, 0, 0.22);
+    --wui-ink-2: #3f3f44;
+    --wui-ink-3: #4a4a4f;
+  }
+
+  :root[data-wui-theme='dark'] {
+    --wui-line: rgba(255, 255, 255, 0.3);
+    --wui-ink-2: #d1d1d6;
+    --wui-ink-3: #e8e8ec;
+  }
+}
+
+@keyframes typing-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-2.5px);
+    opacity: 1;
+  }
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

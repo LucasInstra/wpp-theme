@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "WPP UI",
+  "version": "0.1.0",
+  "description": "Custom WhatsApp Web interface built with wa-js and React.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["wppconnect-wa.js", "app.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ]
+}
