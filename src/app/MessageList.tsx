@@ -7,6 +7,7 @@ import { formatClock, formatDayLabel, normalizeText } from '../lib/time'
 import { Avatar } from './Avatar'
 import { EmojiSpriteProvider, EmojiText } from './EmojiText'
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from '@/components/liquid-glass'
+import { GlassInput } from '@/components/liquid-glass/glass-input'
 import {
   GlassDialog,
   GlassDialogClose,
@@ -4480,39 +4481,33 @@ function ChatInfoDetails({
         <p className="text-[13.5px] font-semibold text-ink">
           {group ? 'Group info' : 'Contact info'}
         </p>
-        <div className="flex items-center gap-1">
-          {canEdit ? (
-            <button
-              type="button"
-              aria-label={group ? 'Edit group info' : 'Edit contact name'}
-              title={group ? 'Edit group info' : 'Edit contact name'}
-              aria-pressed={editing}
-              onClick={() => {
-                setEditError('')
-                setEditing((open) => !open)
-              }}
-              className={cn(
-                'grid size-8 place-items-center rounded-full transition-colors',
-                editing
-                  ? 'bg-accent-soft text-accent'
-                  : 'text-ink-2 hover:bg-fill hover:text-ink',
-              )}
-            >
-              <PencilIcon size={15} />
-            </button>
-          ) : null}
-          {onClose ? (
-            <button
-              type="button"
-              aria-label="Close chat info"
-              title="Close"
-              onClick={onClose}
-              className="grid size-8 place-items-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
-            >
-              <CloseIcon size={15} />
-            </button>
-          ) : null}
-        </div>
+        {canEdit || onClose ? (
+          <GlassButtonGroup size="sm" material="clear" aria-label="Chat info actions">
+            {canEdit ? (
+              <GlassButtonGroupItem
+                aria-label={group ? 'Edit group info' : 'Edit contact name'}
+                title={group ? 'Edit group info' : 'Edit contact name'}
+                aria-pressed={editing}
+                onClick={() => {
+                  setEditError('')
+                  setEditing((open) => !open)
+                }}
+                className={editing ? 'text-accent' : undefined}
+              >
+                <PencilIcon size={14} />
+              </GlassButtonGroupItem>
+            ) : null}
+            {onClose ? (
+              <GlassButtonGroupItem
+                aria-label="Close chat info"
+                title="Close"
+                onClick={onClose}
+              >
+                <CloseIcon size={14} />
+              </GlassButtonGroupItem>
+            ) : null}
+          </GlassButtonGroup>
+        ) : null}
       </div>
 
       <div className="flex flex-col items-center text-center">
@@ -4520,20 +4515,22 @@ function ChatInfoDetails({
           <Avatar name={name} id={id} picture={picture} size={96} group={group} />
           {group && onChangeChatPhoto && canChangePhoto ? (
             <>
-              <button
-                type="button"
+              <GlassButton
+                size="sm"
+                pull={false}
                 aria-label="Change group photo"
                 title="Change group photo"
                 disabled={photoBusy}
                 onClick={() => photoInputRef.current?.click()}
-                className="absolute -right-1 -bottom-1 grid size-8 place-items-center rounded-full border border-line bg-canvas text-ink shadow-sm transition-colors hover:bg-fill disabled:opacity-50"
-              >
-                {photoBusy ? (
-                  <span className="size-3.5 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
-                ) : (
-                  <PencilIcon size={13} />
-                )}
-              </button>
+                icon={
+                  photoBusy ? (
+                    <span className="size-3.5 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
+                  ) : (
+                    <PencilIcon size={13} />
+                  )
+                }
+                className="!absolute -right-1 -bottom-1 w-8 !px-0"
+              />
               <input
                 ref={photoInputRef}
                 type="file"
@@ -4566,12 +4563,14 @@ function ChatInfoDetails({
           <label className="mt-2 block text-[11px] font-medium text-ink-2" htmlFor="wui-info-name">
             {group ? 'Group name' : 'Name'}
           </label>
-          <input
+          <GlassInput
+            size="sm"
             id="wui-info-name"
             value={draftName}
             maxLength={group ? 100 : 60}
-            onChange={(event) => setDraftName(event.target.value)}
-            className="mt-1 h-9 w-full rounded-xl border border-line bg-canvas/70 px-3 text-[13.5px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            onValueChange={(value) => setDraftName(value)}
+            clearable={false}
+            className="mt-1 w-full"
           />
           {group ? (
             <>
@@ -4596,8 +4595,9 @@ function ChatInfoDetails({
           ) : null}
           {editError ? <p className="mt-2 text-[12px] text-red-500">{editError}</p> : null}
           <div className="mt-3 flex justify-end gap-2">
-            <button
-              type="button"
+            <GlassButton
+              size="sm"
+              pull={false}
               onClick={() => {
                 setEditing(false)
                 setEditError('')
@@ -4605,18 +4605,19 @@ function ChatInfoDetails({
                 setDraftName(name)
                 setDraftDescription(group ? (info?.description ?? '') : '')
               }}
-              className="rounded-full px-3 py-1.5 text-[12.5px] font-semibold text-ink-2 transition-colors hover:bg-fill hover:text-ink"
             >
               Cancel
-            </button>
-            <button
-              type="button"
+            </GlassButton>
+            <GlassButton
+              size="sm"
+              pull={false}
+              material="tinted"
               disabled={saving || !draftName.trim()}
               onClick={() => void saveEdits()}
-              className="rounded-full bg-solid px-3.5 py-1.5 text-[12.5px] font-semibold text-white transition-opacity disabled:opacity-50"
+              className="bg-solid text-white"
             >
               {saving ? 'Saving…' : 'Save'}
-            </button>
+            </GlassButton>
           </div>
         </div>
       ) : (
@@ -4642,59 +4643,70 @@ function ChatInfoDetails({
           Media, links and docs
         </p>
         <div className="mt-2.5 grid grid-cols-3 gap-2">
-          <button
-            type="button"
+          <GlassButton
+            size="xl"
+            pull={false}
             onClick={() => {
               const newest = media.thumbs[0]
               if (newest && onOpenMedia) onOpenMedia(newest.id)
             }}
             disabled={media.thumbs.length === 0 || !onOpenMedia}
-            className="rounded-xl bg-black/[0.04] px-2 py-2.5 text-center transition-colors hover:bg-black/[0.07] disabled:cursor-default disabled:opacity-60 dark:bg-white/[0.07] dark:hover:bg-white/[0.12]"
+            className="w-full !rounded-2xl !px-2"
           >
-            <ImageIcon size={16} className="mx-auto text-ink-2" />
-            <p className="mt-1 text-[13px] font-semibold text-ink tabular-nums">
-              {media.photos + media.videos}
-            </p>
-            <p className="text-[10px] text-ink-2">Photos and videos</p>
-          </button>
-          <button
-            type="button"
+            <span className="flex flex-col items-center leading-tight">
+              <ImageIcon size={15} className="text-ink-2" />
+              <span className="mt-0.5 text-[13px] font-semibold tabular-nums">
+                {media.photos + media.videos}
+              </span>
+              <span className="text-[10px] font-normal text-ink-2">Media</span>
+            </span>
+          </GlassButton>
+          <GlassButton
+            size="xl"
+            pull={false}
+            material={mediaPanel === 'docs' ? 'tinted' : 'clear'}
             onClick={() => setMediaPanel((open) => (open === 'docs' ? null : 'docs'))}
             disabled={media.docsList.length === 0}
             aria-pressed={mediaPanel === 'docs'}
             className={cn(
-              'rounded-xl px-2 py-2.5 text-center transition-colors disabled:cursor-default disabled:opacity-60',
-              mediaPanel === 'docs'
-                ? 'bg-accent-soft ring-1 ring-accent/40'
-                : 'bg-black/[0.04] hover:bg-black/[0.07] dark:bg-white/[0.07] dark:hover:bg-white/[0.12]',
+              'w-full !rounded-2xl !px-2',
+              mediaPanel === 'docs' && 'bg-solid text-white',
             )}
           >
-            <FileTextIcon size={16} className="mx-auto text-ink-2" />
-            <p className="mt-1 text-[13px] font-semibold text-ink tabular-nums">
-              {media.docsList.length}
-            </p>
-            <p className="text-[10px] text-ink-2">Documents</p>
-          </button>
-          <button
-            type="button"
+            <span className="flex flex-col items-center leading-tight">
+              <FileTextIcon size={15} className={mediaPanel === 'docs' ? 'text-white' : 'text-ink-2'} />
+              <span className="mt-0.5 text-[13px] font-semibold tabular-nums">
+                {media.docsList.length}
+              </span>
+              <span className={cn('text-[10px] font-normal', mediaPanel === 'docs' ? 'text-white/85' : 'text-ink-2')}>
+                Docs
+              </span>
+            </span>
+          </GlassButton>
+          <GlassButton
+            size="xl"
+            pull={false}
+            material={mediaPanel === 'links' ? 'tinted' : 'clear'}
             onClick={() => setMediaPanel((open) => (open === 'links' ? null : 'links'))}
             disabled={media.linksList.length === 0}
             aria-pressed={mediaPanel === 'links'}
             className={cn(
-              'rounded-xl px-2 py-2.5 text-center transition-colors disabled:cursor-default disabled:opacity-60',
-              mediaPanel === 'links'
-                ? 'bg-accent-soft ring-1 ring-accent/40'
-                : 'bg-black/[0.04] hover:bg-black/[0.07] dark:bg-white/[0.07] dark:hover:bg-white/[0.12]',
+              'w-full !rounded-2xl !px-2',
+              mediaPanel === 'links' && 'bg-solid text-white',
             )}
           >
-            <span className="mx-auto grid size-4 place-items-center text-[11px] font-bold text-ink-2">
-              #
+            <span className="flex flex-col items-center leading-tight">
+              <span className={cn('grid size-4 place-items-center text-[11px] font-bold', mediaPanel === 'links' ? 'text-white' : 'text-ink-2')}>
+                #
+              </span>
+              <span className="mt-0.5 text-[13px] font-semibold tabular-nums">
+                {media.linksList.length}
+              </span>
+              <span className={cn('text-[10px] font-normal', mediaPanel === 'links' ? 'text-white/85' : 'text-ink-2')}>
+                Links
+              </span>
             </span>
-            <p className="mt-1 text-[13px] font-semibold text-ink tabular-nums">
-              {media.linksList.length}
-            </p>
-            <p className="text-[10px] text-ink-2">Links</p>
-          </button>
+          </GlassButton>
         </div>
 
         {mediaPanel === 'docs' && media.docsList.length > 0 ? (

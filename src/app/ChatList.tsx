@@ -610,14 +610,14 @@ export function ChatList({
                     <StarIcon size={17} className="text-amber-400" />
                     <h3 className="text-[15px] font-semibold">Starred messages</h3>
                   </div>
-                  <button
-                    type="button"
+                  <GlassButton
+                    size="sm"
+                    pull={false}
                     aria-label="Close starred messages"
                     onClick={() => setStarredModalOpen(false)}
-                    className="grid size-8 place-items-center rounded-full text-ink-2 hover:bg-fill hover:text-ink"
-                  >
-                    <CloseIcon size={15} />
-                  </button>
+                    icon={<CloseIcon size={14} />}
+                    className="w-8 !px-0"
+                  />
                 </div>
                 <div className="flex-1 overflow-y-auto p-3">
                   {starredLoading ? (

@@ -2,6 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ClipboardEvent, ReactNode } from 'react'
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import {
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuSeparator,
+  GlassMenuTrigger,
+} from '@/components/liquid-glass/glass-menu'
 import { GLASS_CARD_PROPS, GLASS_POPOVER_PROPS } from '../lib/glassSurface'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { notify as toast } from '../lib/notify'
@@ -2381,69 +2388,7 @@ export function Composer({
         />
       ) : null}
 
-      {attachOpen ? (
-        <>
-          <button
-            type="button"
-            aria-label="Close attachments"
-            className="fixed inset-0 z-0 cursor-default"
-            onClick={() => setAttachOpen(false)}
-          />
-          <div className="absolute bottom-full left-3 z-10 mb-2 w-60 max-w-[calc(100%-1.5rem)]">
-            <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-3xl">
-              <div className="p-1.5">
-                {ATTACH_OPTIONS.map((option) => {
-                  const OptionIcon = option.icon
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => {
-                        setAccept(option.accept)
-                        attachAsDocumentRef.current = option.id === 'docs'
-                        setAttachOpen(false)
-                        window.setTimeout(() => fileRef.current?.click(), 30)
-                      }}
-                      className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-fill"
-                    >
-                      <span
-                        style={{ backgroundColor: option.color }}
-                        className="grid size-12 shrink-0 place-items-center rounded-full text-white"
-                      >
-                        <OptionIcon size={22} />
-                      </span>
-                      <span className="block truncate text-[13.5px] font-medium text-ink">
-                        {option.label}
-                      </span>
-                    </button>
-                  )
-                })}
-                {onSendPoll ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAttachOpen(false)
-                      setPollQuestion('')
-                      setPollOptions(['', ''])
-                      setPollMultiple(false)
-                      setPollOpen(true)
-                    }}
-                    className="flex w-full items-center gap-3 rounded-2xl px-2.5 py-2 text-left transition-colors hover:bg-fill"
-                  >
-                    <span
-                      style={{ backgroundColor: '#eab308' }}
-                      className="grid size-12 shrink-0 place-items-center rounded-full text-white"
-                    >
-                      <CheckIcon size={20} />
-                    </span>
-                    <span className="text-[14px] font-medium text-ink">Poll</span>
-                  </button>
-                ) : null}
-              </div>
-            </GlassCard>
-          </div>
-        </>
-      ) : null}
+
 
       {pollOpen && onSendPoll
         ? createPortal(
@@ -2929,19 +2874,70 @@ export function Composer({
       ) : null}
 
       <div className="flex min-h-[62px] items-end gap-2 px-3 pt-2 pb-2.5">
-        <GlassButton
-          aria-label="Attach"
-          title="Attach"
-          aria-expanded={attachOpen}
-          disabled={!!editingPreview}
-          icon={<PlusIcon size={22} />}
-          size="md"
-          className="w-10 !px-0"
-          onClick={() => {
-            setAttachOpen((open) => !open)
-            setEmojiOpen(false)
+        <GlassMenu
+          open={attachOpen}
+          onOpenChange={(next) => {
+            setAttachOpen(next)
+            if (next) setEmojiOpen(false)
           }}
-        />
+        >
+          <GlassMenuTrigger asChild>
+            <GlassButton
+              aria-label="Attach"
+              title="Attach"
+              disabled={!!editingPreview}
+              icon={<PlusIcon size={22} />}
+              size="md"
+              className="w-10 !px-0"
+            />
+          </GlassMenuTrigger>
+          <GlassMenuContent side="top" align="start">
+            {ATTACH_OPTIONS.map((option) => {
+              const OptionIcon = option.icon
+              return (
+                <GlassMenuItem
+                  key={option.id}
+                  onSelect={() => {
+                    setAccept(option.accept)
+                    attachAsDocumentRef.current = option.id === 'docs'
+                    setAttachOpen(false)
+                    window.setTimeout(() => fileRef.current?.click(), 30)
+                  }}
+                >
+                  <span
+                    style={{ backgroundColor: option.color }}
+                    className="grid size-6 shrink-0 place-items-center rounded-full text-white"
+                  >
+                    <OptionIcon size={13} />
+                  </span>
+                  <span>{option.label}</span>
+                </GlassMenuItem>
+              )
+            })}
+            {onSendPoll ? (
+              <>
+                <GlassMenuSeparator />
+                <GlassMenuItem
+                  onSelect={() => {
+                    setAttachOpen(false)
+                    setPollQuestion('')
+                    setPollOptions(['', ''])
+                    setPollMultiple(false)
+                    setPollOpen(true)
+                  }}
+                >
+                  <span
+                    style={{ backgroundColor: '#eab308' }}
+                    className="grid size-6 shrink-0 place-items-center rounded-full text-white"
+                  >
+                    <CheckIcon size={13} />
+                  </span>
+                  <span>Poll</span>
+                </GlassMenuItem>
+              </>
+            ) : null}
+          </GlassMenuContent>
+        </GlassMenu>
         <input
           ref={fileRef}
           type="file"

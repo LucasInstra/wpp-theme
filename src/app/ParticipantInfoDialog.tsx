@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ChatInfo } from '../client/types'
-import { GlassCard } from '@/components/liquid-glass'
+import { GlassButton, GlassCard } from '@/components/liquid-glass'
 import { GLASS_CARD_PROPS } from '../lib/glassSurface'
 import { Avatar } from './Avatar'
 import { BanIcon, CloseIcon } from './Icons'
@@ -114,15 +114,15 @@ export function ParticipantInfoDialog({
         <div className="relative z-10 p-5">
           <div className="flex items-center justify-between">
             <p className="text-[13.5px] font-semibold text-ink">Contact info</p>
-            <button
-              type="button"
+            <GlassButton
+              size="sm"
+              pull={false}
               aria-label="Close contact info"
               title="Close"
               onClick={onClose}
-              className="grid size-8 place-items-center rounded-full text-ink-2 transition-colors hover:bg-fill hover:text-ink"
-            >
-              <CloseIcon size={15} />
-            </button>
+              icon={<CloseIcon size={14} />}
+              className="w-8 !px-0"
+            />
           </div>
 
           <div className="mt-4 flex flex-col items-center text-center">
