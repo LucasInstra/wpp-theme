@@ -153,61 +153,6 @@
     background: rgba(64, 156, 255, 0.32);
   }
 
-  #wui-root,
-  #root,
-  #wui-root *,
-  #root * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(0, 0, 0, 0.16) transparent;
-  }
-
-  :root[data-wui-theme='dark'] #wui-root,
-  :root[data-wui-theme='dark'] #root,
-  :root[data-wui-theme='dark'] #wui-root *,
-  :root[data-wui-theme='dark'] #root * {
-    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
-  }
-
-  #wui-root ::-webkit-scrollbar,
-  #root ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  #wui-root ::-webkit-scrollbar-track,
-  #root ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  /* Windows Chromium draws step arrows at the ends of a scrollbar; the bar
-     itself is the only thing this app wants. */
-  #wui-root ::-webkit-scrollbar-button,
-  #root ::-webkit-scrollbar-button {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-
-  #wui-root ::-webkit-scrollbar-corner,
-  #root ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
-  #wui-root ::-webkit-scrollbar-thumb,
-  #root ::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.16);
-    border: 1px solid transparent;
-    background-clip: content-box;
-    border-radius: 999px;
-  }
-
-  :root[data-wui-theme='dark'] #wui-root ::-webkit-scrollbar-thumb,
-  :root[data-wui-theme='dark'] #root ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.18);
-    border: 1px solid transparent;
-    background-clip: content-box;
-  }
-
   :focus-visible {
     outline: 2px solid #007aff;
     outline-offset: 1px;
@@ -409,8 +354,18 @@
 }
 
 /* Sleek floating pill scrollbars across the UI.
-   Note: scrollbar-width/scrollbar-color must be gated to non-WebKit browsers,
-   otherwise Chromium 121+ ignores ::-webkit-scrollbar* and shows native arrows. */
+   Resetting scrollbar-width/scrollbar-color to auto overrides WhatsApp Web's
+   native rules so Chromium 121+ actually applies ::-webkit-scrollbar* and
+   hides the Windows step arrows. */
+#wui-root,
+#root,
+#wui-root *,
+#root *,
+body * {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
 @supports not selector(::-webkit-scrollbar) {
   #wui-root *,
   body * {
@@ -432,9 +387,9 @@ body *::-webkit-scrollbar {
 
 #wui-root *::-webkit-scrollbar-button,
 body *::-webkit-scrollbar-button {
-  display: none;
-  width: 0;
-  height: 0;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 #wui-root *::-webkit-scrollbar-track,

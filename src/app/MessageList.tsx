@@ -5398,7 +5398,7 @@ export function ConversationHeader({
               {...GLASS_CARD_PROPS}
               className="wui-pop-in max-h-[min(78dvh,600px)] origin-top-left overflow-visible! rounded-[24px] ring-1 ring-black/10 dark:ring-white/15"
             >
-              <div className="relative z-10 max-h-[min(78dvh,600px)] overflow-y-auto">
+              <div className="relative z-10 max-h-[min(78dvh,600px)] overflow-y-auto rounded-[inherit]">
                 <ChatInfoDetails
                   key={id}
                   name={name}
