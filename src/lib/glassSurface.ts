@@ -1,36 +1,35 @@
 import type { GlassOptics } from '@/components/liquid-glass/glass-layer'
 
 // Tuned Liquid Glass surface presets using GlassCard's public props only.
-// Lower tint lets WebGL2 refraction & backdrop bleed through; deep blue-black
-// dark tint replaces flat #282828 grey; specular light + crisp white rim give
-// the signature liquid glass edge.
+// Matches GlassDialog's razor-thin rim, clean frosted edge, and deep dark tint
+// so cards refract the page behind them without a thick side halo.
 export const GLASS_SURFACE_OPTICS: GlassOptics = {
-  borderColor: '#ffffff',
-  borderAlpha: 0.65,
-  borderWidth: 0.9,
+  borderColor: '#000000',
+  borderAlpha: 0.08,
+  borderWidth: 0.35,
   outlineColor: '#000000',
-  outlineAlpha: 0.08,
-  outlineWidth: 0.4,
-  frostMix: 0.86,
-  frostEdge: 1.25,
-  saturation: 1.65,
-  refraction: 1.25,
-  bendDepth: 0.72,
-  bendCurve: 10,
-  light: 0.5,
+  outlineAlpha: 0.06,
+  outlineWidth: 0.2,
+  frostMix: 0.88,
+  frostEdge: 1.15,
+  saturation: 1.6,
+  refraction: 1.15,
+  bendDepth: 0.7,
+  bendCurve: 12,
+  light: 0,
   dark: {
-    tintColor: '#070c18',
-    tint: 0.52,
+    tintColor: '#050811',
+    tint: 0.56,
     borderColor: '#ffffff',
-    borderAlpha: 0.74,
+    borderAlpha: 0.78,
     outlineColor: '#000000',
-    outlineAlpha: 0.24,
+    outlineAlpha: 0.2,
   },
 }
 
 export const GLASS_CARD_PROPS = {
-  tint: 0.62,
-  blur: 11,
+  tint: 0.6,
+  blur: 10.5,
   optics: GLASS_SURFACE_OPTICS,
 } as const
 
@@ -41,7 +40,7 @@ export const GLASS_POPOVER_PROPS = {
     ...GLASS_SURFACE_OPTICS,
     dark: {
       ...GLASS_SURFACE_OPTICS.dark,
-      tint: 0.46,
+      tint: 0.48,
     },
   },
 } as const

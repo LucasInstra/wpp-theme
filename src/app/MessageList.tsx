@@ -7,6 +7,14 @@ import { formatClock, formatDayLabel, normalizeText } from '../lib/time'
 import { Avatar } from './Avatar'
 import { EmojiSpriteProvider, EmojiText } from './EmojiText'
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from '@/components/liquid-glass'
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog'
 import { GLASS_CARD_PROPS, GLASS_POPOVER_PROPS } from '../lib/glassSurface'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { notify as toast } from '../lib/notify'
@@ -1741,8 +1749,6 @@ function DeleteMessageDialog({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onCancel])
 
-  const rowClassName =
-    'flex w-full items-center rounded-2xl px-3 py-2.5 text-left text-[13.5px] font-medium transition-colors hover:bg-fill'
   // WhatsApp only revokes for everyone within about 2.5 days of sending.
   const canRevoke =
     message.fromMe &&
@@ -1751,52 +1757,35 @@ function DeleteMessageDialog({
     Date.now() - message.timestamp < REVOKE_WINDOW_MS
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Delete message"
-      className="fixed inset-0 z-50 grid place-items-center p-4"
+    <GlassDialog
+      alert
+      open
+      onOpenChange={(open) => {
+        if (!open) onCancel()
+      }}
     >
-      <button
-        type="button"
-        aria-label="Close"
-        onClick={onCancel}
-        className="absolute inset-0 cursor-default bg-black/45"
-      />
-      <div className="relative w-full max-w-sm">
-        <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-3xl">
-          <div className="p-5">
-            <h3 className="text-[15px] font-semibold text-ink">Delete message?</h3>
-            <p className="mt-1 text-[12.5px] leading-snug text-ink-2">
-              {canRevoke
-                ? 'Delete for everyone removes the message for everyone in the conversation. Delete for me removes it only from your screen.'
-                : 'The message will be deleted only from your screen.'}
-            </p>
-            <div className="mt-4 flex flex-col gap-1">
-              <button type="button" onClick={() => onConfirm(false)} className={rowClassName}>
-                Delete for me
-              </button>
-              {canRevoke ? (
-                <button
-                  type="button"
-                  onClick={() => onConfirm(true)}
-                  className={cn(rowClassName, 'text-red-600 hover:bg-red-500/10 dark:text-red-400')}
-                >
-                  Delete for everyone
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={onCancel}
-                className={cn(rowClassName, 'text-ink-2')}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </GlassCard>
-      </div>
-    </div>
+      <GlassDialogContent>
+        <GlassDialogTitle>Delete message?</GlassDialogTitle>
+        <GlassDialogDescription>
+          {canRevoke
+            ? 'Delete for everyone removes the message for everyone in the conversation. Delete for me removes it only from your screen.'
+            : 'The message will be deleted only from your screen.'}
+        </GlassDialogDescription>
+        <GlassDialogFooter stack>
+          <GlassDialogClose variant="quiet" onClick={onCancel}>
+            Cancel
+          </GlassDialogClose>
+          {canRevoke ? (
+            <GlassDialogClose variant="destructive" onClick={() => onConfirm(true)}>
+              Delete for everyone
+            </GlassDialogClose>
+          ) : null}
+          <GlassDialogClose variant="solid" onClick={() => onConfirm(false)}>
+            Delete for me
+          </GlassDialogClose>
+        </GlassDialogFooter>
+      </GlassDialogContent>
+    </GlassDialog>
   )
 }
 

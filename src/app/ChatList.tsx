@@ -2,6 +2,14 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Chat, Me, Message } from '../client/types'
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog'
 import { GLASS_CARD_PROPS, GLASS_POPOVER_PROPS } from '../lib/glassSurface'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import {
@@ -844,53 +852,43 @@ export function ChatList({
           )
         : null}
 
-      {confirmAction
-        ? createPortal(
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={confirmAction.kind === 'delete' ? 'Delete chat' : 'Clear messages'}
-              onMouseDown={() => setConfirmAction(null)}
-              className="fixed inset-0 z-[2147483200] grid place-items-center bg-black/50 p-4 backdrop-blur-sm"
+      <GlassDialog
+        alert
+        open={Boolean(confirmAction)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null)
+        }}
+      >
+        <GlassDialogContent>
+          <GlassDialogTitle>
+            {confirmAction?.kind === 'delete'
+              ? `Delete "${confirmAction.chat.name}"?`
+              : `Clear messages in "${confirmAction?.chat.name ?? ''}"?`}
+          </GlassDialogTitle>
+          <GlassDialogDescription>
+            {confirmAction?.kind === 'delete'
+              ? 'This removes the chat from your list. Messages will no longer be visible on this device.'
+              : 'Messages will be cleared from this chat (starred messages are kept).'}
+          </GlassDialogDescription>
+          <GlassDialogFooter stack>
+            <GlassDialogClose variant="quiet" onClick={() => setConfirmAction(null)}>
+              {t('Cancel')}
+            </GlassDialogClose>
+            <GlassDialogClose
+              variant="destructive"
+              onClick={() => {
+                if (!confirmAction) return
+                const { kind, chat } = confirmAction
+                setConfirmAction(null)
+                if (kind === 'delete') onDeleteChat?.(chat)
+                else onClearChat?.(chat)
+              }}
             >
-              <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-sm">
-                <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-[24px]">
-                  <div className="relative z-10 p-5 text-ink">
-                    <h3 className="text-[16px] font-semibold">
-                      {confirmAction.kind === 'delete'
-                        ? `Delete "${confirmAction.chat.name}"?`
-                        : `Clear messages in "${confirmAction.chat.name}"?`}
-                    </h3>
-                    <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-                      {confirmAction.kind === 'delete'
-                        ? 'This removes the chat from your list. Messages will no longer be visible on this device.'
-                        : 'Messages will be cleared from this chat (starred messages are kept).'}
-                    </p>
-                    <div className="mt-5 flex justify-end gap-2">
-                      <GlassButton size="sm" pull={false} onClick={() => setConfirmAction(null)}>
-                        Cancel
-                      </GlassButton>
-                      <GlassButton
-                        size="sm"
-                        material="tinted"
-                        onClick={() => {
-                          const { kind, chat } = confirmAction
-                          setConfirmAction(null)
-                          if (kind === 'delete') onDeleteChat?.(chat)
-                          else onClearChat?.(chat)
-                        }}
-                        className="bg-red-600 text-white"
-                      >
-                        {confirmAction.kind === 'delete' ? 'Delete' : 'Clear'}
-                      </GlassButton>
-                    </div>
-                  </div>
-                </GlassCard>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+              {confirmAction?.kind === 'delete' ? t('Delete') : 'Clear'}
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
     </section>
   )
 }

@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ContactEntry, Me, WaClient } from '../client/types'
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import {
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog'
 import { GLASS_CARD_PROPS } from '../lib/glassSurface'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
@@ -1011,53 +1019,44 @@ function PrivacySettings({ client }: { client: WaClient }) {
         />
       ) : null}
 
-      {confirmSwitch ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-sm"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setConfirmSwitch(null)
-          }}
-          role="presentation"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Confirm switch"
-            className="w-[400px] max-w-[92vw]"
-          >
-            <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-3xl">
-              <div className="p-5">
-                <p className="text-[13.5px] leading-5 text-ink">
-                  Changing this setting may replace the current exception list
-                  {lists[confirmSwitch.key] && lists[confirmSwitch.key]!.length > 0
-                    ? ` (${lists[confirmSwitch.key]!.length} ${
-                        lists[confirmSwitch.key]!.length === 1 ? 'contact' : 'contacts'
-                      })`
-                    : ''}
-                  . Do you want to continue?
-                </p>
-                <div className="mt-4 flex items-center justify-end gap-2">
-                  <GlassButton size="md" onClick={() => setConfirmSwitch(null)}>
-                    Cancel
-                  </GlassButton>
-                  <GlassButton
-                    size="md"
-                    material="tinted"
-                    className="bg-solid text-white"
-                    onClick={() => {
-                      const pending = confirmSwitch
-                      setConfirmSwitch(null)
-                      void doSave(pending.key, pending.value, lists[pending.key])
-                    }}
-                  >
-                    Continue anyway
-                  </GlassButton>
-                </div>
-              </div>
-            </GlassCard>
-          </div>
-        </div>
-      ) : null}
+      <GlassDialog
+        alert
+        open={Boolean(confirmSwitch)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmSwitch(null)
+        }}
+      >
+        <GlassDialogContent>
+          <GlassDialogTitle>Change privacy setting?</GlassDialogTitle>
+          <GlassDialogDescription>
+            Changing this setting may replace the current exception list
+            {confirmSwitch &&
+            lists[confirmSwitch.key] &&
+            lists[confirmSwitch.key]!.length > 0
+              ? ` (${lists[confirmSwitch.key]!.length} ${
+                  lists[confirmSwitch.key]!.length === 1 ? 'contact' : 'contacts'
+                })`
+              : ''}
+            . Do you want to continue?
+          </GlassDialogDescription>
+          <GlassDialogFooter stack>
+            <GlassDialogClose variant="quiet" onClick={() => setConfirmSwitch(null)}>
+              Cancel
+            </GlassDialogClose>
+            <GlassDialogClose
+              variant="solid"
+              onClick={() => {
+                if (!confirmSwitch) return
+                const pending = confirmSwitch
+                setConfirmSwitch(null)
+                void doSave(pending.key, pending.value, lists[pending.key])
+              }}
+            >
+              Continue anyway
+            </GlassDialogClose>
+          </GlassDialogFooter>
+        </GlassDialogContent>
+      </GlassDialog>
     </div>
   )
 }
