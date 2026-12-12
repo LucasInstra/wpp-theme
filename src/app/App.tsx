@@ -38,6 +38,7 @@ import {
 import type { NewsletterHitLike } from './Views'
 import { GlassCard } from '@/components/liquid-glass'
 import { notify as toast } from '../lib/notify'
+import { useT } from '../lib/i18n'
 import { NoticeHost } from './NoticeHost'
 import { ForwardDialog } from './ForwardDialog'
 import { Avatar } from './Avatar'
@@ -284,6 +285,7 @@ function MessageInfoDialog({
 }
 
 export function App({ client }: { client: WaClient }) {
+  const t = useT()
   const restoredAppRef = useRef<ReturnType<typeof consumeCallAppState> | undefined>(undefined)
   if (restoredAppRef.current === undefined) {
     restoredAppRef.current = consumeCallAppState()
@@ -2314,7 +2316,7 @@ export function App({ client }: { client: WaClient }) {
           >
             <div className="relative z-10 flex items-center gap-1.5 px-4 py-2 text-[11.5px] font-medium text-ink">
               <RefreshIcon size={12} className="animate-spin" />
-              Reconnecting…
+              {t('Reconnecting…')}
             </div>
           </GlassCard>
         </div>

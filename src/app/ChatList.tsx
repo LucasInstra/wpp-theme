@@ -12,6 +12,7 @@ import {
 } from '@/components/liquid-glass/glass-dropdown-menu'
 import { notify as toast } from '../lib/notify'
 import { reloadWppUi } from '../lib/wuiToggle'
+import { useT } from '../lib/i18n'
 import { cn } from '../lib/cn'
 import { formatListTime, normalizeText } from '../lib/time'
 import { Avatar } from './Avatar'
@@ -241,6 +242,7 @@ export function ChatList({
   onSearchMessages,
   onListStarredMessages,
 }: Props) {
+  const t = useT()
   const [query, setQuery] = useState('')
   const [messageHits, setMessageHits] = useState<Message[]>([])
   const [starredModalOpen, setStarredModalOpen] = useState(false)
@@ -409,9 +411,9 @@ export function ChatList({
                 <MoreIcon />
               </GlassDropdownMenuTrigger>
               <GlassDropdownMenuContent align="end">
-                <GlassDropdownMenuItem onSelect={onNewChat}>New chat</GlassDropdownMenuItem>
+                <GlassDropdownMenuItem onSelect={onNewChat}>{t('New chat')}</GlassDropdownMenuItem>
                 <GlassDropdownMenuItem onSelect={() => onFilter('archived')}>
-                  Archived
+                  {t('Archived')}
                 </GlassDropdownMenuItem>
                 {onListStarredMessages ? (
                   <GlassDropdownMenuItem
@@ -424,22 +426,22 @@ export function ChatList({
                         .finally(() => setStarredLoading(false))
                     }}
                   >
-                    Starred messages
+                    {t('Starred messages')}
                   </GlassDropdownMenuItem>
                 ) : null}
                 <GlassDropdownMenuItem
                   disabled={unreadTotal === 0 || !onMarkAllRead}
                   onSelect={() => onMarkAllRead?.()}
                 >
-                  Mark all as read
+                  {t('Mark all as read')}
                 </GlassDropdownMenuItem>
                 <GlassDropdownMenuSeparator />
                 <GlassDropdownMenuItem
                   onSelect={() =>
-                    onOpenSettings ? onOpenSettings() : toast.info('Settings not available yet')
+                    onOpenSettings ? onOpenSettings() : toast.info(t('Settings not available yet'))
                   }
                 >
-                  Settings
+                  {t('Settings')}
                 </GlassDropdownMenuItem>
               </GlassDropdownMenuContent>
             </GlassDropdownMenu>
@@ -449,8 +451,8 @@ export function ChatList({
         <div className="mt-3 px-2">
           <GlassInput
             size="sm"
-            aria-label="Search chats"
-            placeholder="Search or start a new chat"
+            aria-label={t('Search chats')}
+            placeholder={t('Search or start a new chat')}
             value={query}
             onValueChange={(value) => setQuery(value)}
             onKeyDown={(event) => {
@@ -478,14 +480,14 @@ export function ChatList({
           <div className="mt-2.5 overflow-x-auto px-2 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <GlassTabs
               size="sm"
-              aria-label="Chat filters"
+              aria-label={t('Chat filters')}
               value={filter}
               onValueChange={(value) => onFilter(value as ChatFilter)}
               options={[
-                { value: 'all', label: 'All' },
-                { value: 'unread', label: 'Unread' },
-                { value: 'favorites', label: 'Favorites' },
-                { value: 'groups', label: 'Groups' },
+                { value: 'all', label: t('All') },
+                { value: 'unread', label: t('Unread') },
+                { value: 'favorites', label: t('Favorites') },
+                { value: 'groups', label: t('Groups') },
               ]}
             />
           </div>
@@ -500,7 +502,7 @@ export function ChatList({
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-chip text-ink-2 ring-1 ring-chip-border">
               <ArchiveIcon size={16} />
             </span>
-            <span className="text-[13.5px] font-medium text-ink">Archived</span>
+            <span className="text-[13.5px] font-medium text-ink">{t('Archived')}</span>
             {archivedUnreadCount > 0 ? (
               <span className="ml-auto text-[12px] tabular-nums text-ink-3">{archivedUnreadCount}</span>
             ) : null}
@@ -517,19 +519,19 @@ export function ChatList({
           </div>
         ) : visible.length === 0 ? (
           <div className="px-5 py-16 text-center">
-            <p className="text-[13px] font-semibold text-ink">Nothing here</p>
+            <p className="text-[13px] font-semibold text-ink">{t('Nothing here')}</p>
             <p className="mt-1 text-[12px] leading-5 text-ink-2">
               {query
-                ? 'No chats with that name.'
+                ? t('No chats with that name.')
                 : filter === 'favorites'
-                  ? 'No favorite chats yet.'
+                  ? t('No favorite chats yet.')
                   : filter === 'archived'
-                    ? 'No archived chats.'
+                    ? t('No archived chats.')
                     : filter === 'unread'
-                      ? 'No unread chats.'
+                      ? t('No unread chats.')
                       : filter === 'groups'
-                        ? 'No groups here.'
-                        : 'No chats yet.'}
+                        ? t('No groups here.')
+                        : t('No chats yet.')}
             </p>
           </div>
         ) : (

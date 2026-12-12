@@ -1,3 +1,5 @@
+import { getLocale, t } from './i18n'
+
 function startOfDay(value: number | Date) {
   const date = new Date(value)
   date.setHours(0, 0, 0, 0)
@@ -22,10 +24,11 @@ export function formatListTime(timestamp: number, now = Date.now()) {
   if (sameDay(timestamp, now)) return formatClock(timestamp)
 
   const days = Math.round((startOfDay(now) - startOfDay(timestamp)) / 86_400_000)
-  if (days === 1) return 'Yesterday'
+  if (days === 1) return t('Yesterday')
   if (days > 1 && days < 7) {
+    const loc = getLocale() === 'pt-BR' ? 'pt-BR' : 'en-US'
     return new Date(timestamp)
-      .toLocaleDateString('en-US', { weekday: 'short' })
+      .toLocaleDateString(loc, { weekday: 'short' })
       .replace('.', '')
   }
 
@@ -38,14 +41,15 @@ export function formatListTime(timestamp: number, now = Date.now()) {
 }
 
 export function formatDayLabel(timestamp: number, now = Date.now()) {
-  if (sameDay(timestamp, now)) return 'Today'
+  if (sameDay(timestamp, now)) return t('Today')
 
   const days = Math.round((startOfDay(now) - startOfDay(timestamp)) / 86_400_000)
-  if (days === 1) return 'Yesterday'
+  if (days === 1) return t('Yesterday')
 
   const date = new Date(timestamp)
   const sameYear = date.getFullYear() === new Date(now).getFullYear()
-  return date.toLocaleDateString('en-US', {
+  const loc = getLocale() === 'pt-BR' ? 'pt-BR' : 'en-US'
+  return date.toLocaleDateString(loc, {
     day: '2-digit',
     month: 'long',
     ...(sameYear ? {} : { year: 'numeric' }),

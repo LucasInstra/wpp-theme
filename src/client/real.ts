@@ -1,5 +1,6 @@
 import { messageStub, mergeMessage, sortChats } from './types'
 import { sendNativeSoundSticker } from '../lib/soundSticker'
+import { t } from '../lib/i18n'
 import {
   getStickerAudio,
   lookupSentStickerAudioHash,
@@ -1289,8 +1290,8 @@ export function createRealClient(): WaClient {
         dedupeKey: raw?.id?.id || messageStub(id),
         chatId,
         body: fromMe
-          ? "You sent a view once message. It can only be opened on the recipient's phone."
-          : 'You received a view once message. For added privacy, you can only open it on your phone.',
+          ? t("You sent a view once message. It can only be opened on the recipient's phone.")
+          : t('You received a view once message. For added privacy, you can only open it on your phone.'),
         timestamp: (raw?.t ?? 0) * 1000,
         fromMe,
         ack: raw?.ack ?? 0,

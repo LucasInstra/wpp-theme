@@ -11,6 +11,7 @@ import type {
   StickerItem,
 } from '../client/types'
 import { GlassButton, GlassCard } from '@/components/liquid-glass'
+import { useT } from '../lib/i18n'
 import { cn } from '../lib/cn'
 import { normalizeText } from '../lib/time'
 import {
@@ -125,6 +126,7 @@ function toReplyPreview(message: Message, fallbackName: string): ReplyPreview {
 }
 
 export function EmptyConversation() {
+  const t = useT()
   return (
     <section className="flex h-full w-full flex-col items-center justify-center px-6 text-center">
       <GlassCard className="relative rounded-full">
@@ -133,11 +135,12 @@ export function EmptyConversation() {
         </div>
       </GlassCard>
       <h2 className="mt-6 text-[17px] font-semibold tracking-[-0.02em] text-ink">
-        No chat selected
+        {t('No chat selected')}
       </h2>
       <p className="mt-2 max-w-[300px] text-[12.5px] leading-5 text-ink-2">
-        Choose a chat from the list. Messages remain end-to-end encrypted, on the same number and
-        account.
+        {t(
+          'Choose a chat from the list. Messages remain end-to-end encrypted, on the same number and account.',
+        )}
       </p>
     </section>
   )
@@ -203,6 +206,7 @@ export function Conversation({
   onRevokeGroupInviteLink,
   onSetDisappearing,
 }: Props) {
+  const t = useT()
   const [searchOpen, setSearchOpen] = useState(false)
   const [messageQuery, setMessageQuery] = useState('')
   const [replyTo, setReplyTo] = useState<Message | null>(null)
@@ -543,8 +547,8 @@ export function Conversation({
               <input
                 ref={searchInputRef}
                 type="text"
-                aria-label="Search in conversation"
-                placeholder="Search in conversation"
+                aria-label={t('Search in conversation')}
+                placeholder={t('Search in conversation')}
                 value={messageQuery}
                 onChange={(event) => setMessageQuery(event.target.value)}
                 onKeyDown={(event) => {

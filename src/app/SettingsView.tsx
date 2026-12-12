@@ -7,6 +7,8 @@ import { notify as toast } from '../lib/notify'
 import { cn } from '../lib/cn'
 import { normalizeText } from '../lib/time'
 import { disableWui } from '../lib/wuiToggle'
+import { useLocale, useT } from '../lib/i18n'
+import type { Locale } from '../lib/i18n'
 import { Avatar } from './Avatar'
 import { ListHeader } from './Views'
 import {
@@ -34,9 +36,10 @@ export function SettingsMenu({
   section: SettingsSection
   onSelect: (section: SettingsSection) => void
 }) {
+  const t = useT()
   return (
     <section className="flex h-full w-full flex-col">
-      <ListHeader title="Settings" />
+      <ListHeader title={t('Settings')} />
       <div className="px-2 pb-2">
         {SECTIONS.map((item) => {
           const Icon = item.icon
@@ -56,8 +59,8 @@ export function SettingsMenu({
                 <Icon size={17} />
               </span>
               <span className="min-w-0">
-                <span className="block truncate text-[13.5px] font-semibold text-ink">{item.label}</span>
-                <span className="block truncate text-[11.5px] text-ink-2">{item.hint}</span>
+                <span className="block truncate text-[13.5px] font-semibold text-ink">{t(item.label)}</span>
+                <span className="block truncate text-[11.5px] text-ink-2">{t(item.hint)}</span>
               </span>
             </button>
           )
@@ -1059,6 +1062,8 @@ function PrivacySettings({ client }: { client: WaClient }) {
 }
 
 function AppearanceSettings() {
+  const t = useT()
+  const [locale, changeLocale] = useLocale()
   const [mode, setMode] = useState<string>(() => {
     try {
       return window.localStorage.getItem('wui:theme') ?? 'system'
@@ -1088,37 +1093,51 @@ function AppearanceSettings() {
       <div className="flex flex-wrap items-center justify-between gap-3 py-3">
         <p className="flex items-center gap-2 text-[13.5px] font-medium text-ink">
           {mode === 'dark' ? <MoonIcon size={17} /> : <SunIcon size={17} />}
-          Theme
+          {t('Theme')}
         </p>
         <GlassTabs
-          aria-label="Theme"
+          aria-label={t('Theme')}
           size="sm"
           value={mode}
           onValueChange={apply}
           options={[
-            { value: 'system', label: 'System' },
-            { value: 'light', label: 'Light' },
-            { value: 'dark', label: 'Dark' },
+            { value: 'system', label: t('System') },
+            { value: 'light', label: t('Light') },
+            { value: 'dark', label: t('Dark') },
+          ]}
+        />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-line py-3">
+        <p className="text-[13.5px] font-medium text-ink">{t('Language')}</p>
+        <GlassTabs
+          aria-label={t('Language')}
+          size="sm"
+          value={locale}
+          onValueChange={(next) => changeLocale(next as Locale)}
+          options={[
+            { value: 'en', label: 'English' },
+            { value: 'pt-BR', label: 'Português (BR)' },
           ]}
         />
       </div>
       <p className="text-[11.5px] leading-5 text-ink-2">
-        Applies to this interface in any WhatsApp Web tab.
+        {t('Applies to this interface in any WhatsApp Web tab.')}
       </p>
 
       {'__wui' in window ? (
         <div className="mt-8 border-t border-line pt-5">
-          <p className="text-[13.5px] font-medium text-ink">WPP UI interface</p>
+          <p className="text-[13.5px] font-medium text-ink">{t('WPP UI interface')}</p>
           <p className="mt-1 text-[11.5px] leading-5 text-ink-2">
-            Disabling returns to the standard WhatsApp Web on this page, without uninstalling the
-            extension. A "Re-enable" button stays visible on the page to turn it back on.
+            {t(
+              'Disabling returns to the standard WhatsApp Web on this page, without uninstalling the extension. A "Re-enable" button stays visible on the page to turn it back on.',
+            )}
           </p>
           <button
             type="button"
             onClick={() => disableWui()}
             className="mt-3 rounded-full bg-red-500/10 px-4 py-2 text-[13px] font-semibold text-red-500 transition-colors hover:bg-red-500/20"
           >
-            Disable WPP UI
+            {t('Disable WPP UI')}
           </button>
         </div>
       ) : null}

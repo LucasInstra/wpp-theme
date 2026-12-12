@@ -8,6 +8,7 @@ import { App } from '../app/App'
 import { createClient } from '../client'
 import { setCallHoldActive } from '../lib/callState'
 import { WUI_DISABLED_KEY, enableWui, isWuiDisabled, reloadWppUi } from '../lib/wuiToggle'
+import { getLocale } from '../lib/i18n'
 
 const ROOT_ID = 'wui-root'
 const STYLE_ID = 'wui-style'
@@ -33,6 +34,7 @@ function applyTheme() {
   root.dataset.wuiTheme = dark ? 'dark' : 'light'
   // Mirror the theme on the attribute the kit's engine observes.
   root.dataset.theme = dark ? 'dark' : 'light'
+  root.lang = getLocale()
 }
 
 let root: Root | null = null

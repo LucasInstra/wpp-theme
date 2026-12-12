@@ -1,5 +1,6 @@
 import type { Me } from '../client/types'
 import { GlassButton } from '@/components/liquid-glass'
+import { useT } from '../lib/i18n'
 import { Avatar } from './Avatar'
 import {
   ChatIcon,
@@ -51,22 +52,19 @@ export function Rail({
   unreadChats,
   missedCalls,
 }: Props) {
+  const t = useT()
   const item = (target: AppView) =>
     target === view ? 'w-10 !px-0 bg-solid text-white' : 'w-10 !px-0'
 
   return (
     <nav
-      aria-label="App navigation"
+      aria-label={t('App navigation')}
       className="flex w-[58px] shrink-0 flex-col items-center py-3"
     >
       <div className="flex flex-col items-center gap-2">
         <div className="relative">
           <GlassButton
-            aria-label={
-              unreadChats && unreadChats > 0
-                ? `Chats, ${unreadChats} unread ${unreadChats === 1 ? 'chat' : 'chats'}`
-                : 'Chats'
-            }
+            aria-label={t('Chats')}
             aria-current={view === 'chat' ? 'page' : undefined}
             icon={<ChatIcon />}
             size="md"
@@ -78,11 +76,7 @@ export function Rail({
         </div>
         <div className="relative">
           <GlassButton
-            aria-label={
-              missedCalls && missedCalls > 0
-                ? `Calls, ${missedCalls} missed`
-                : 'Calls'
-            }
+            aria-label={t('Calls')}
             aria-current={view === 'calls' ? 'page' : undefined}
             icon={<PhoneIcon />}
             size="md"
@@ -93,7 +87,7 @@ export function Rail({
           <RailBadge count={missedCalls} />
         </div>
         <GlassButton
-          aria-label="Status"
+          aria-label={t('Status')}
           aria-current={view === 'status' ? 'page' : undefined}
           icon={<StatusIcon />}
           size="md"
@@ -102,7 +96,7 @@ export function Rail({
           onClick={() => onNavigate('status')}
         />
         <GlassButton
-          aria-label="Channels"
+          aria-label={t('Channels')}
           aria-current={view === 'channels' ? 'page' : undefined}
           icon={<MegaphoneIcon />}
           size="md"
@@ -111,7 +105,7 @@ export function Rail({
           onClick={() => onNavigate('channels')}
         />
         <GlassButton
-          aria-label="Communities"
+          aria-label={t('Communities')}
           aria-current={view === 'communities' ? 'page' : undefined}
           icon={<UsersIcon />}
           size="md"
@@ -120,7 +114,7 @@ export function Rail({
           onClick={() => onNavigate('communities')}
         />
         <GlassButton
-          aria-label="Meta AI"
+          aria-label={t('Meta AI')}
           icon={<SparklesIcon />}
           size="md"
 
@@ -131,7 +125,7 @@ export function Rail({
 
       <div className="mt-auto flex flex-col items-center gap-2.5">
         <GlassButton
-          aria-label="Media"
+          aria-label={t('Media')}
           aria-current={view === 'media' ? 'page' : undefined}
           icon={<ImageIcon />}
           size="md"
@@ -143,8 +137,8 @@ export function Rail({
         {onOpenProfile ? (
           <button
             type="button"
-            aria-label="My profile and settings"
-            title={`${me.name} settings`}
+            aria-label={t('Settings')}
+            title={`${me.name} · ${t('Settings')}`}
             onClick={onOpenProfile}
             className="rounded-full"
           >

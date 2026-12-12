@@ -4,6 +4,7 @@ import './index.css'
 import { fontFaceCss } from './fonts'
 import { App } from './app/App'
 import { createClient } from './client'
+import { getLocale } from './lib/i18n'
 
 const fontStyle = document.createElement('style')
 fontStyle.textContent = fontFaceCss
@@ -32,6 +33,7 @@ function applyTheme() {
 }
 
 applyTheme()
+document.documentElement.lang = getLocale()
 
 if (!forced) {
   window

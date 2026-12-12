@@ -5,6 +5,7 @@ import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { notify as toast } from '../lib/notify'
 import { cn } from '../lib/cn'
+import { useT } from '../lib/i18n'
 import type {
   ChatInfoParticipant,
   SendMediaOptions,
@@ -630,6 +631,7 @@ export function Composer({
   onRemoveRecentSticker,
   onLoadNativeFavoriteStickers,
 }: Props) {
+  const t = useT()
   const [text, setText] = useState('')
   const [sending, setSending] = useState(false)
   const [selectedMentions, setSelectedMentions] = useState<PreservedMention[]>([])
@@ -1019,7 +1021,7 @@ export function Composer({
     tab: 'recent' | 'favorites',
   ): StickerMenuItem[] {
     const copy: StickerMenuItem = {
-      label: 'Copy sticker image',
+      label: t('Copy sticker image'),
       icon: <CopyIcon size={16} />,
       onSelect: () => void copyItemImage(item),
     }
@@ -1028,7 +1030,7 @@ export function Composer({
         ? [
             copy,
             {
-              label: 'Remove from Favorites',
+              label: t('Remove from Favorites'),
               icon: <TrashIcon size={16} />,
               destructive: true,
               onSelect: () => void removeStickerItem(item, 'favorites'),
@@ -1038,7 +1040,7 @@ export function Composer({
     }
     const items: StickerMenuItem[] = [
       {
-        label: 'Add to Favorites',
+        label: t('Add to Favorites'),
         icon: <StarIcon size={16} />,
         onSelect: () => void addItemToFavorites(item),
       },
@@ -1046,7 +1048,7 @@ export function Composer({
     ]
     if (item.origin === 'local' || onRemoveRecentSticker) {
       items.push({
-        label: 'Remove from recents',
+        label: t('Remove from recents'),
         icon: <TrashIcon size={16} />,
         destructive: true,
         onSelect: () => void removeStickerItem(item, 'recent'),
@@ -2163,7 +2165,7 @@ export function Composer({
                     type="text"
                     value={emojiQuery}
                     onChange={(event) => setEmojiQuery(event.target.value)}
-                    placeholder="Search emoji"
+                    placeholder={t('Search emoji')}
                     aria-label="Search emoji"
                     className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-ink-3"
                   />
