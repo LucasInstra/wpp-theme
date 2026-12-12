@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Chat, Me, Message } from '../client/types'
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GLASS_CARD_PROPS, GLASS_POPOVER_PROPS } from '../lib/glassSurface'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import {
   GlassDropdownMenu,
@@ -588,11 +589,11 @@ export function ChatList({
               aria-modal="true"
               aria-label="Starred messages"
               onMouseDown={() => setStarredModalOpen(false)}
-              className="fixed inset-0 z-[2147483200] grid place-items-center bg-black/55 p-4 backdrop-blur-sm"
+              className="fixed inset-0 z-[2147483200] grid place-items-center bg-black/35 p-4"
             >
               <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-lg">
                 <GlassCard
-                  tint={0.92}
+                  {...GLASS_CARD_PROPS}
                   className="max-h-[min(78dvh,620px)] w-full overflow-hidden rounded-[24px]"
                 >
                   <div className="relative z-10 flex max-h-[min(78dvh,620px)] flex-col text-ink">
@@ -675,7 +676,7 @@ export function ChatList({
                 }}
                 onMouseDown={(e) => e.stopPropagation()}
               >
-                <GlassCard tint={0.92} className="w-full overflow-hidden rounded-2xl">
+                <GlassCard {...GLASS_POPOVER_PROPS} className="w-full overflow-hidden rounded-2xl">
                   <div className="p-1.5 text-ink">
                 {onTogglePin ? (
                   <button
@@ -853,7 +854,7 @@ export function ChatList({
               className="fixed inset-0 z-[2147483200] grid place-items-center bg-black/50 p-4 backdrop-blur-sm"
             >
               <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-sm">
-                <GlassCard tint={0.92} className="w-full overflow-hidden rounded-[24px]">
+                <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-[24px]">
                   <div className="relative z-10 p-5 text-ink">
                     <h3 className="text-[16px] font-semibold">
                       {confirmAction.kind === 'delete'

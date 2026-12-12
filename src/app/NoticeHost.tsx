@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import { GlassCard } from '@/components/liquid-glass'
+import { GLASS_POPOVER_PROPS } from '../lib/glassSurface'
 import { cn } from '../lib/cn'
 import {
   dismissNotice,
@@ -56,19 +57,7 @@ function AlertIcon() {
 function NoticeCard({ notice }: { notice: Notice }) {
   const tone = TONES[notice.type]
   return (
-    <GlassCard
-      tint={0.58}
-      blur={10}
-      optics={{
-        borderColor: '#000000',
-        borderAlpha: 0.1,
-        borderWidth: 1,
-        outlineColor: '#000000',
-        outlineAlpha: 0.06,
-        dark: { borderColor: '#ffffff', borderAlpha: 0.32, outlineAlpha: 0.14 },
-      }}
-      className="pointer-events-auto rounded-[18px]"
-    >
+    <GlassCard {...GLASS_POPOVER_PROPS} className="pointer-events-auto rounded-[18px]">
       <div
         data-notice-id={notice.id}
         className="notice-in relative z-10 flex items-start gap-3 p-3"

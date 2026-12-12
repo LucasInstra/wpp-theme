@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ChatInfo } from '../client/types'
 import { GlassCard } from '@/components/liquid-glass'
+import { GLASS_CARD_PROPS } from '../lib/glassSurface'
 import { Avatar } from './Avatar'
 import { BanIcon, CloseIcon } from './Icons'
 
@@ -100,12 +101,11 @@ export function ParticipantInfoDialog({
       <button
         type="button"
         aria-label="Dismiss contact info"
-        className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-black/35"
         onClick={onClose}
       />
       <GlassCard
-        tint={0.82}
-        blur={14}
+        {...GLASS_CARD_PROPS}
         className="relative z-10 w-[min(360px,100%)] overflow-hidden rounded-[24px]"
         role="dialog"
         aria-modal="true"

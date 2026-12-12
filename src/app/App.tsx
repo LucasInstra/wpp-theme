@@ -37,6 +37,7 @@ import {
 } from './Views'
 import type { NewsletterHitLike } from './Views'
 import { GlassCard } from '@/components/liquid-glass'
+import { GLASS_CARD_PROPS, GLASS_POPOVER_PROPS } from '../lib/glassSurface'
 import { notify as toast } from '../lib/notify'
 import { useT } from '../lib/i18n'
 import { NoticeHost } from './NoticeHost'
@@ -174,7 +175,7 @@ function MessageInfoDialog({
         className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-xs"
       />
       <div className="relative w-full max-w-sm">
-        <GlassCard tint={0.92} className="max-h-[82dvh] w-full overflow-hidden rounded-3xl">
+        <GlassCard {...GLASS_CARD_PROPS} className="max-h-[82dvh] w-full overflow-hidden rounded-3xl">
           <div className="relative z-10 max-h-[82dvh] overflow-y-auto p-4 text-ink">
         <div className="flex items-start gap-2.5">
           <div className="min-w-0 flex-1">
@@ -2302,18 +2303,7 @@ export function App({ client }: { client: WaClient }) {
 
       {!online ? (
         <div className="pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2">
-          <GlassCard
-            tint={0.94}
-            optics={{
-              borderColor: '#000000',
-              borderAlpha: 0.1,
-              borderWidth: 1,
-              outlineColor: '#000000',
-              outlineAlpha: 0.06,
-              dark: { borderColor: '#ffffff', borderAlpha: 0.32, outlineAlpha: 0.14 },
-            }}
-            className="rounded-full"
-          >
+          <GlassCard {...GLASS_POPOVER_PROPS} className="rounded-full">
             <div className="relative z-10 flex items-center gap-1.5 px-4 py-2 text-[11.5px] font-medium text-ink">
               <RefreshIcon size={12} className="animate-spin" />
               {t('Reconnecting…')}

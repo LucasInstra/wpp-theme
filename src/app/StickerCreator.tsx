@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GLASS_CARD_PROPS } from '../lib/glassSurface'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import { cn } from '../lib/cn'
 import { muxAnimatedWebp, type WebpFrameInput } from '../lib/animatedWebp'
@@ -531,7 +532,7 @@ export function StickerCreator({
         }}
         className="w-[396px] max-w-full"
       >
-        <GlassCard tint={0.92} className="w-full overflow-hidden rounded-[28px]">
+        <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-[28px]">
           <div className="relative z-10 text-ink">
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5">

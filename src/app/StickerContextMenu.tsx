@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { GlassCard } from '@/components/liquid-glass'
+import { GLASS_POPOVER_PROPS } from '../lib/glassSurface'
 import { cn } from '../lib/cn'
 
 export type StickerMenuItem = {
@@ -62,7 +63,7 @@ export function StickerContextMenu({
         onMouseDown={(event) => event.stopPropagation()}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <GlassCard tint={0.92} className="w-full overflow-hidden rounded-2xl">
+        <GlassCard {...GLASS_POPOVER_PROPS} className="w-full overflow-hidden rounded-2xl">
           <div className="p-1.5 text-ink">
             {items.map((item) => (
               <button

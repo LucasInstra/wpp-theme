@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ContactEntry, Me, WaClient } from '../client/types'
 import { GlassButton, GlassCard, GlassTabs } from '@/components/liquid-glass'
+import { GLASS_CARD_PROPS } from '../lib/glassSurface'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { notify as toast } from '../lib/notify'
@@ -600,7 +601,7 @@ function ContactListPicker({
         aria-label={title}
         className="w-[430px] max-w-[92vw]"
       >
-        <GlassCard tint={0.92} className="w-full overflow-hidden rounded-3xl">
+        <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-3xl">
           <div className="flex max-h-[70vh] flex-col">
             <div className="flex items-center gap-2 px-4 pt-4 pb-1">
           <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
@@ -1024,7 +1025,7 @@ function PrivacySettings({ client }: { client: WaClient }) {
             aria-label="Confirm switch"
             className="w-[400px] max-w-[92vw]"
           >
-            <GlassCard tint={0.92} className="w-full overflow-hidden rounded-3xl">
+            <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-3xl">
               <div className="p-5">
                 <p className="text-[13.5px] leading-5 text-ink">
                   Changing this setting may replace the current exception list

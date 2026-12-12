@@ -7,6 +7,7 @@ import { formatClock, formatDayLabel, normalizeText } from '../lib/time'
 import { Avatar } from './Avatar'
 import { EmojiSpriteProvider, EmojiText } from './EmojiText'
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from '@/components/liquid-glass'
+import { GLASS_CARD_PROPS, GLASS_POPOVER_PROPS } from '../lib/glassSurface'
 import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { notify as toast } from '../lib/notify'
 import { toPngBlob } from '../lib/imageBlob'
@@ -1659,7 +1660,7 @@ function ReactionPicker({
       className={cn('absolute -top-12 z-30', className)}
     >
       <GlassCard
-        tint={0.92}
+        {...GLASS_POPOVER_PROPS}
         className={cn('overflow-hidden', expanded ? 'rounded-3xl' : 'rounded-full')}
       >
         <div className="p-1.5">
@@ -1763,7 +1764,7 @@ function DeleteMessageDialog({
         className="absolute inset-0 cursor-default bg-black/45"
       />
       <div className="relative w-full max-w-sm">
-        <GlassCard tint={0.92} className="w-full overflow-hidden rounded-3xl">
+        <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-3xl">
           <div className="p-5">
             <h3 className="text-[15px] font-semibold text-ink">Delete message?</h3>
             <p className="mt-1 text-[12.5px] leading-snug text-ink-2">
@@ -1904,7 +1905,7 @@ function MessageActionMenu({
         style={{ position: 'fixed', left, top, width }}
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <GlassCard tint={0.92} className="w-full overflow-hidden rounded-2xl">
+        <GlassCard {...GLASS_POPOVER_PROPS} className="w-full overflow-hidden rounded-2xl">
           <div
             style={{ maxHeight: height }}
             className="overflow-y-auto p-1.5 text-ink [scrollbar-width:thin] [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line-strong [&::-webkit-scrollbar]:w-1.5"
@@ -2604,7 +2605,7 @@ export function MessageList({
           const currentPinned = pinnedMessages[safePinIdx]
           return (
             <div className="sticky top-2 z-20 mx-4">
-              <GlassCard tint={0.86} className="rounded-2xl">
+              <GlassCard {...GLASS_POPOVER_PROPS} className="rounded-2xl">
                 <div className="relative z-10 flex items-center gap-2.5 px-3.5 py-2">
                   <button
                     type="button"
@@ -3775,7 +3776,7 @@ export function MessageList({
                           message.fromMe ? 'right-0' : 'left-0',
                         )}
                       >
-                        <GlassCard tint={0.92} className="w-full rounded-2xl">
+                        <GlassCard {...GLASS_POPOVER_PROPS} className="w-full rounded-2xl">
                           <div className="relative z-10 p-2.5 text-ink">
                         <div className="mb-1.5 flex items-center justify-between px-1">
                           <span className="text-[11.5px] font-semibold text-ink-2">
@@ -5460,16 +5461,7 @@ export function ConversationHeader({
             )}
           >
             <GlassCard
-              tint={0.8}
-              blur={12}
-              optics={{
-                borderColor: '#000000',
-                borderAlpha: 0.1,
-                borderWidth: 1,
-                outlineColor: '#000000',
-                outlineAlpha: 0.06,
-                dark: { borderColor: '#ffffff', borderAlpha: 0.4, outlineAlpha: 0.16 },
-              }}
+              {...GLASS_CARD_PROPS}
               className="max-h-[min(78dvh,600px)] overflow-hidden rounded-[24px]"
             >
               <div className="relative z-10 max-h-[min(78dvh,600px)] overflow-y-auto">

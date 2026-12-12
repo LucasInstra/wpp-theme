@@ -10,6 +10,7 @@ import type {
 } from '../client/types'
 import { sortChats } from '../client/types'
 import { GlassButton, GlassCard } from '@/components/liquid-glass'
+import { GLASS_CARD_PROPS } from '../lib/glassSurface'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import { notify as toast } from '../lib/notify'
 import { cn } from '../lib/cn'
@@ -256,7 +257,7 @@ export function CallDetail({
         <p className="mt-1 text-[12px] text-ink-3">Started by {call.creatorName}</p>
       ) : null}
       {call.participants && call.participants.length > 0 ? (
-        <GlassCard tint={0.85} className="mt-4 w-full max-w-xs overflow-hidden rounded-2xl">
+        <GlassCard {...GLASS_CARD_PROPS} className="mt-4 w-full max-w-xs overflow-hidden rounded-2xl">
           <div className="p-2.5 text-left">
             <p className="px-1.5 pb-1.5 text-[11px] font-semibold tracking-wide text-ink-3 uppercase">
               Participants ({call.participants.length})
