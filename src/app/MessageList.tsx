@@ -1195,7 +1195,7 @@ export function MediaLightbox({
             asChild
             size="md"
             material="tinted"
-            className="w-10 !px-0 bg-white/10 text-white"
+            className="w-10 !px-0 bg-neutral-800 text-white"
           >
             <a
               href={url}
@@ -1214,7 +1214,7 @@ export function MediaLightbox({
             size="md"
             material="tinted"
             disabled
-            className="w-10 !px-0 bg-white/10 text-white"
+            className="w-10 !px-0 bg-neutral-800 text-white"
           />
         )}
         <GlassButton
@@ -1224,7 +1224,7 @@ export function MediaLightbox({
           size="md"
           material="tinted"
           onClick={onClose}
-          className="w-10 !px-0 bg-white/10 text-white"
+          className="w-10 !px-0 bg-neutral-800 text-white"
         />
       </header>
 
@@ -1232,16 +1232,16 @@ export function MediaLightbox({
           the backdrop button (close); media and nav buttons opt back in. */}
       <div className="pointer-events-none relative z-10 flex min-h-0 flex-1 items-center justify-center px-16 pb-2">
         <div className="pointer-events-auto absolute top-1/2 left-4 -translate-y-1/2">
-          <button
-            type="button"
+          <GlassButton
             aria-label="Previous media"
             title="Previous media"
             disabled={!hasPrevious}
             onClick={showPrevious}
-            className="grid size-10 place-items-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronLeftIcon size={20} />
-          </button>
+            icon={<ChevronLeftIcon size={20} />}
+            size="md"
+            material="tinted"
+            className="w-10 !px-0 bg-neutral-800 text-white"
+          />
         </div>
         {url ? (
           isVideo ? (
@@ -1283,16 +1283,16 @@ export function MediaLightbox({
           </p>
         )}
         <div className="pointer-events-auto absolute top-1/2 right-4 -translate-y-1/2">
-          <button
-            type="button"
+          <GlassButton
             aria-label="Next media"
             title="Next media"
             disabled={!hasNext}
             onClick={showNext}
-            className="grid size-10 place-items-center rounded-full border border-white/15 bg-white/10 text-white backdrop-blur-md transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <ChevronRightIcon size={20} />
-          </button>
+            icon={<ChevronRightIcon size={20} />}
+            size="md"
+            material="tinted"
+            className="w-10 !px-0 bg-neutral-800 text-white"
+          />
         </div>
       </div>
 
@@ -5396,7 +5396,7 @@ export function ConversationHeader({
           >
             <GlassCard
               {...GLASS_CARD_PROPS}
-              className="wui-pop-in max-h-[min(78dvh,600px)] origin-top-left overflow-hidden rounded-[24px]"
+              className="wui-pop-in max-h-[min(78dvh,600px)] origin-top-left overflow-visible! rounded-[24px] ring-1 ring-black/10 dark:ring-white/15"
             >
               <div className="relative z-10 max-h-[min(78dvh,600px)] overflow-y-auto">
                 <ChatInfoDetails

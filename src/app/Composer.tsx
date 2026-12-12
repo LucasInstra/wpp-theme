@@ -2162,7 +2162,7 @@ export function Composer({
             onClick={() => setEmojiOpen(false)}
           />
           <div className="absolute bottom-full left-3 z-10 mb-2 h-[430px] max-h-[calc(100dvh-140px)] w-[460px] max-w-[calc(100%-1.5rem)]">
-            <GlassCard {...GLASS_CARD_PROPS} className="wui-pop-in h-full w-full origin-bottom-left overflow-hidden rounded-[24px]">
+            <GlassCard {...GLASS_CARD_PROPS} className="wui-pop-in h-full w-full origin-bottom-left overflow-visible! rounded-[24px] ring-1 ring-black/10 dark:ring-white/15">
               <div className="relative z-10 flex h-full min-h-0 flex-col">
           <div className="shrink-0 px-3 pt-2.5 pb-2">
             <div className="flex items-center gap-2">
@@ -2400,7 +2400,7 @@ export function Composer({
               className="fixed inset-0 z-[2147483200] grid place-items-center bg-black/55 p-4 backdrop-blur-sm"
             >
               <div onMouseDown={(e) => e.stopPropagation()} className="w-full max-w-md">
-                <GlassCard {...GLASS_CARD_PROPS} className="w-full overflow-hidden rounded-[24px]">
+                <GlassCard {...GLASS_CARD_PROPS} className="wui-modal-in w-full overflow-visible! rounded-[24px] ring-1 ring-black/10 dark:ring-white/15">
                   <div className="relative z-10 p-5 text-ink">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[16px] font-semibold">Create poll</h3>

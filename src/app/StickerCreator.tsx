@@ -532,7 +532,7 @@ export function StickerCreator({
         }}
         className="w-[396px] max-w-full"
       >
-        <GlassCard {...GLASS_CARD_PROPS} className="wui-modal-in w-full overflow-hidden rounded-[28px]">
+        <GlassCard {...GLASS_CARD_PROPS} className="wui-modal-in w-full overflow-visible! rounded-[28px] ring-1 ring-black/10 dark:ring-white/15">
           <div className="relative z-10 text-ink">
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-3.5 pb-2.5">

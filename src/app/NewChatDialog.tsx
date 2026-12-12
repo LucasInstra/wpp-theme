@@ -160,7 +160,7 @@ export function NewChatDialog({ client, onClose, onPick }: Props) {
         onKeyDownCapture={onPanelKeyDownCapture}
         className="w-[430px] max-w-[92vw]"
       >
-        <GlassCard {...GLASS_CARD_PROPS} className="wui-modal-in w-full overflow-hidden rounded-3xl">
+        <GlassCard {...GLASS_CARD_PROPS} className="wui-modal-in w-full overflow-visible! rounded-3xl ring-1 ring-black/10 dark:ring-white/15">
           <div className="flex max-h-[70vh] flex-col">
             <div className="flex items-center gap-2 px-4 pt-4 pb-2">
               {client.createGroup ? (

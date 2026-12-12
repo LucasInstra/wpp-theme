@@ -407,3 +407,52 @@
     opacity: 1;
   }
 }
+
+/* Sleek frosted scrollbars across the UI */
+#wui-root *,
+body * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.2) transparent;
+}
+
+:root[data-wui-theme='dark'] #wui-root *,
+:root[data-wui-theme='dark'] body * {
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+#wui-root *::-webkit-scrollbar,
+body *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+#wui-root *::-webkit-scrollbar-track,
+body *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#wui-root *::-webkit-scrollbar-thumb,
+body *::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+  border-radius: 9999px;
+}
+
+#wui-root *::-webkit-scrollbar-thumb:hover,
+body *::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.34);
+}
+
+:root[data-wui-theme='dark'] #wui-root *::-webkit-scrollbar-thumb,
+:root[data-wui-theme='dark'] body *::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+:root[data-wui-theme='dark'] #wui-root *::-webkit-scrollbar-thumb:hover,
+:root[data-wui-theme='dark'] body *::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+#wui-root *::-webkit-scrollbar-corner,
+body *::-webkit-scrollbar-corner {
+  background: transparent;
+}

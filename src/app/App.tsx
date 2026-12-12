@@ -175,7 +175,7 @@ function MessageInfoDialog({
         className="absolute inset-0 cursor-default bg-black/45 backdrop-blur-xs"
       />
       <div className="relative w-full max-w-sm">
-        <GlassCard {...GLASS_CARD_PROPS} className="wui-modal-in max-h-[82dvh] w-full overflow-hidden rounded-3xl">
+        <GlassCard {...GLASS_CARD_PROPS} className="wui-modal-in max-h-[82dvh] w-full overflow-visible! rounded-3xl ring-1 ring-black/10 dark:ring-white/15">
           <div className="relative z-10 max-h-[82dvh] overflow-y-auto p-4 text-ink">
         <div className="flex items-start gap-2.5">
           <div className="min-w-0 flex-1">
