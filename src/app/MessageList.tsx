@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { createPortal } from 'react-dom'
 import type { ChatInfo, ContactEntry, Message } from '../client/types'
 import { cn } from '../lib/cn'
 import { formatClock, formatDayLabel, normalizeText } from '../lib/time'
@@ -8,6 +7,8 @@ import { Avatar } from './Avatar'
 import { EmojiSpriteProvider, EmojiText } from './EmojiText'
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem, GlassCard } from '@/components/liquid-glass'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
+import { GlassMenuItem, GlassMenuSeparator } from '@/components/liquid-glass/glass-menu'
+import { GlassContextMenu } from './GlassContextMenu'
 import {
   GlassDialog,
   GlassDialogClose,
@@ -1838,100 +1839,32 @@ function MessageActionMenu({
   items: MessageMenuItem[]
   onClose: () => void
 }) {
-  const width = 208
-  const margin = 8
-  const itemHeight = 40
-  const separators = items.filter((item) => item.separatorBefore).length
-  const height = Math.min(
-    items.length * itemHeight + separators * 9 + 16,
-    window.innerHeight - margin * 2,
-  )
-  let left = fromMe ? anchor.right - width : anchor.left
-  left = Math.max(margin, Math.min(left, window.innerWidth - width - margin))
-  let top = anchor.bottom + 4
-  if (top + height > window.innerHeight - margin) top = anchor.top - height - 4
-  top = Math.max(margin, top)
+  const x = fromMe ? anchor.right : anchor.left
+  const y = anchor.bottom + 4
 
-  useEffect(() => {
-    const startWidth = window.innerWidth
-    const startHeight = window.innerHeight
-    const startScrollY = window.scrollY
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      onClose()
-    }
-    const onScroll = (event: Event) => {
-      // Ignore no-op scroll events (a capture or layout nudge) so the menu is
-      // not dismissed by something the user did not scroll.
-      const target = event.target
-      if (target === document || target === document.documentElement) {
-        if (window.scrollY !== startScrollY) onClose()
-        return
-      }
-      if (target instanceof HTMLElement) {
-        if (target.closest('[role="menu"]')) return
-        if (target.scrollTop !== 0) onClose()
-      }
-    }
-    const onResize = () => {
-      if (window.innerWidth !== startWidth || window.innerHeight !== startHeight) onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', onResize)
-    return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [onClose])
-
-  return createPortal(
-    <div className="fixed inset-0 z-[2147483200] cursor-default" onMouseDown={onClose}>
-      <div
-        role="menu"
-        aria-label={label}
-        style={{ position: 'fixed', left, top, width }}
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <GlassCard {...GLASS_POPOVER_PROPS} className="w-full overflow-hidden rounded-2xl">
-          <div
-            style={{ maxHeight: height }}
-            className="overflow-y-auto p-1.5 text-ink [scrollbar-width:thin] [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line-strong [&::-webkit-scrollbar]:w-1.5"
+  return (
+    <GlassContextMenu open x={x} y={y} onClose={onClose} ariaLabel={label} className="min-w-52">
+      {items.map((item, index) => (
+        <div key={`${item.label}-${index}`} className="contents">
+          {item.separatorBefore ? <GlassMenuSeparator /> : null}
+          <GlassMenuItem
+            disabled={item.disabled}
+            destructive={item.destructive}
+            onSelect={() => {
+              onClose()
+              item.onSelect()
+            }}
           >
-            {items.map((item, index) => (
-              <div key={`${item.label}-${index}`}>
-                {item.separatorBefore ? <div className="mx-2 my-1 h-px bg-line" /> : null}
-                <button
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  onClick={() => {
-                    onClose()
-                    item.onSelect()
-                  }}
-                  className={cn(
-                    'flex h-10 w-full items-center gap-2.5 rounded-xl px-3 text-left text-[14px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40',
-                    item.destructive
-                      ? 'text-red-500 hover:bg-red-500/10'
-                      : 'text-ink hover:bg-fill',
-                  )}
-                >
-                  {item.icon || item.destructive ? (
-                    <span className="grid size-4 shrink-0 place-items-center">
-                      {item.icon ?? <TrashIcon size={16} />}
-                    </span>
-                  ) : null}
-                  <span className="min-w-0 truncate">{item.label}</span>
-                </button>
-              </div>
-            ))}
-          </div>
-        </GlassCard>
-      </div>
-    </div>,
-    document.body,
+            {item.icon || item.destructive ? (
+              <span className="grid size-4 shrink-0 place-items-center">
+                {item.icon ?? <TrashIcon size={16} />}
+              </span>
+            ) : null}
+            <span className="min-w-0 truncate">{item.label}</span>
+          </GlassMenuItem>
+        </div>
+      ))}
+    </GlassContextMenu>
   )
 }
 

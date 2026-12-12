@@ -10,15 +10,19 @@ import {
   GlassDialogFooter,
   GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog'
-import { GLASS_CARD_PROPS, GLASS_POPOVER_PROPS } from '../lib/glassSurface'
+import { GLASS_CARD_PROPS } from '../lib/glassSurface'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import {
-  GlassDropdownMenu,
-  GlassDropdownMenuContent,
-  GlassDropdownMenuItem,
-  GlassDropdownMenuSeparator,
-  GlassDropdownMenuTrigger,
-} from '@/components/liquid-glass/glass-dropdown-menu'
+  GlassMenu,
+  GlassMenuContent,
+  GlassMenuItem,
+  GlassMenuSeparator,
+  GlassMenuSub,
+  GlassMenuSubContent,
+  GlassMenuSubTrigger,
+  GlassMenuTrigger,
+} from '@/components/liquid-glass/glass-menu'
+import { GlassContextMenu } from './GlassContextMenu'
 import { notify as toast } from '../lib/notify'
 import { reloadWppUi } from '../lib/wuiToggle'
 import { useT } from '../lib/i18n'
@@ -411,21 +415,21 @@ export function ChatList({
               />
             ) : null}
 
-            <GlassDropdownMenu from="bottom">
-              <GlassDropdownMenuTrigger
+            <GlassMenu>
+              <GlassMenuTrigger
                 aria-label="More options"
                 title="More options"
-                className="w-10 !px-0 !bg-pill text-ink"
+                className="!h-10 w-10 !px-0 !bg-pill text-ink"
               >
                 <MoreIcon />
-              </GlassDropdownMenuTrigger>
-              <GlassDropdownMenuContent align="end">
-                <GlassDropdownMenuItem onSelect={onNewChat}>{t('New chat')}</GlassDropdownMenuItem>
-                <GlassDropdownMenuItem onSelect={() => onFilter('archived')}>
+              </GlassMenuTrigger>
+              <GlassMenuContent align="end">
+                <GlassMenuItem onSelect={onNewChat}>{t('New chat')}</GlassMenuItem>
+                <GlassMenuItem onSelect={() => onFilter('archived')}>
                   {t('Archived')}
-                </GlassDropdownMenuItem>
+                </GlassMenuItem>
                 {onListStarredMessages ? (
-                  <GlassDropdownMenuItem
+                  <GlassMenuItem
                     onSelect={() => {
                       setStarredModalOpen(true)
                       setStarredLoading(true)
@@ -436,24 +440,24 @@ export function ChatList({
                     }}
                   >
                     {t('Starred messages')}
-                  </GlassDropdownMenuItem>
+                  </GlassMenuItem>
                 ) : null}
-                <GlassDropdownMenuItem
+                <GlassMenuItem
                   disabled={unreadTotal === 0 || !onMarkAllRead}
                   onSelect={() => onMarkAllRead?.()}
                 >
                   {t('Mark all as read')}
-                </GlassDropdownMenuItem>
-                <GlassDropdownMenuSeparator />
-                <GlassDropdownMenuItem
+                </GlassMenuItem>
+                <GlassMenuSeparator />
+                <GlassMenuItem
                   onSelect={() =>
                     onOpenSettings ? onOpenSettings() : toast.info(t('Settings not available yet'))
                   }
                 >
                   {t('Settings')}
-                </GlassDropdownMenuItem>
-              </GlassDropdownMenuContent>
-            </GlassDropdownMenu>
+                </GlassMenuItem>
+              </GlassMenuContent>
+            </GlassMenu>
           </div>
         </div>
 
@@ -656,194 +660,145 @@ export function ChatList({
           )
         : null}
 
-      {contextMenu
-        ? createPortal(
-            <div
-              className="fixed inset-0 z-[2147483200] cursor-default"
-              onMouseDown={() => setContextMenu(null)}
-              onContextMenu={(e) => {
-                e.preventDefault()
-                setContextMenu(null)
-              }}
-            >
-              <div
-                role="menu"
-                aria-label={`Actions for ${contextMenu.chat.name}`}
-                style={{
-                  position: 'fixed',
-                  left: Math.min(contextMenu.x, Math.max(8, window.innerWidth - 236)),
-                  top: Math.min(contextMenu.y, Math.max(8, window.innerHeight - 310)),
-                  width: 224,
+      <GlassContextMenu
+        open={Boolean(contextMenu)}
+        x={contextMenu?.x ?? 0}
+        y={contextMenu?.y ?? 0}
+        onClose={() => setContextMenu(null)}
+        ariaLabel={contextMenu ? `Actions for ${contextMenu.chat.name}` : 'Chat actions'}
+        className="min-w-56"
+      >
+        {contextMenu ? (
+          <>
+            {onTogglePin ? (
+              <GlassMenuItem
+                onSelect={() => {
+                  const target = contextMenu.chat
+                  setContextMenu(null)
+                  onTogglePin(target)
                 }}
-                onMouseDown={(e) => e.stopPropagation()}
               >
-                <GlassCard {...GLASS_POPOVER_PROPS} className="w-full overflow-hidden rounded-2xl">
-                  <div className="p-1.5 text-ink">
-                {onTogglePin ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      const target = contextMenu.chat
-                      setContextMenu(null)
-                      onTogglePin(target)
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] hover:bg-fill"
-                  >
-                    <PinIcon size={15} className="text-ink-2" />
-                    <span>{contextMenu.chat.pinned ? 'Unpin chat' : 'Pin chat'}</span>
-                  </button>
-                ) : null}
+                <PinIcon size={15} />
+                <span>{contextMenu.chat.pinned ? t('Unpin chat') : t('Pin chat')}</span>
+              </GlassMenuItem>
+            ) : null}
 
-                {onToggleFavorite ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      const target = contextMenu.chat
-                      setContextMenu(null)
-                      onToggleFavorite(target)
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] hover:bg-fill"
-                  >
-                    <StarIcon size={15} className="text-ink-2" />
-                    <span>
-                      {contextMenu.chat.favorite ? 'Remove from favorites' : 'Add to favorites'}
-                    </span>
-                  </button>
-                ) : null}
+            {onToggleFavorite ? (
+              <GlassMenuItem
+                onSelect={() => {
+                  const target = contextMenu.chat
+                  setContextMenu(null)
+                  onToggleFavorite(target)
+                }}
+              >
+                <StarIcon size={15} />
+                <span>
+                  {contextMenu.chat.favorite ? t('Remove from Favorites') : t('Add to Favorites')}
+                </span>
+              </GlassMenuItem>
+            ) : null}
 
-                {onToggleRead ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      const target = contextMenu.chat
-                      setContextMenu(null)
-                      onToggleRead(target)
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] hover:bg-fill"
-                  >
-                    <CheckIcon size={15} className="text-ink-2" />
-                    <span>{contextMenu.chat.unread !== 0 ? 'Mark as read' : 'Mark as unread'}</span>
-                  </button>
-                ) : null}
+            {onToggleRead ? (
+              <GlassMenuItem
+                onSelect={() => {
+                  const target = contextMenu.chat
+                  setContextMenu(null)
+                  onToggleRead(target)
+                }}
+              >
+                <CheckIcon size={15} />
+                <span>
+                  {contextMenu.chat.unread !== 0 ? t('Mark as read') : t('Mark as unread')}
+                </span>
+              </GlassMenuItem>
+            ) : null}
 
-                {onToggleMute ? (
-                  contextMenu.chat.muted ? (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        const target = contextMenu.chat
-                        setContextMenu(null)
-                        onToggleMute(target)
-                      }}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] hover:bg-fill"
-                    >
-                      <BellIcon size={15} className="text-ink-2" />
-                      <span>Unmute notifications</span>
-                    </button>
-                  ) : contextMenu.showMuteChoices ? (
-                    <div className="my-1 rounded-xl bg-fill/70 p-1">
-                      <p className="px-2 py-1 text-[11px] font-semibold text-ink-3">Mute for…</p>
-                      {(
-                        [
-                          { label: '8 hours', value: 8 * 60 * 60 },
-                          { label: '1 week', value: 7 * 24 * 60 * 60 },
-                          { label: 'Always', value: 'always' as const },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.label}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            const target = contextMenu.chat
-                            setContextMenu(null)
-                            onToggleMute(target, opt.value)
-                          }}
-                          className="flex w-full items-center rounded-lg px-2 py-1.5 text-left text-[12.5px] hover:bg-canvas"
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() =>
-                        setContextMenu((prev) =>
-                          prev ? { ...prev, showMuteChoices: true } : null,
-                        )
-                      }
-                      className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] hover:bg-fill"
-                    >
-                      <BellOffIcon size={15} className="text-ink-2" />
-                      <span>Mute notifications…</span>
-                    </button>
-                  )
-                ) : null}
+            {onToggleMute ? (
+              contextMenu.chat.muted ? (
+                <GlassMenuItem
+                  onSelect={() => {
+                    const target = contextMenu.chat
+                    setContextMenu(null)
+                    onToggleMute(target)
+                  }}
+                >
+                  <BellIcon size={15} />
+                  <span>{t('Unmute notifications')}</span>
+                </GlassMenuItem>
+              ) : (
+                <GlassMenuSub>
+                  <GlassMenuSubTrigger>
+                    <BellOffIcon size={15} />
+                    <span>{t('Mute notifications')}</span>
+                  </GlassMenuSubTrigger>
+                  <GlassMenuSubContent>
+                    {(
+                      [
+                        { label: '8 hours', value: 8 * 60 * 60 },
+                        { label: '1 week', value: 7 * 24 * 60 * 60 },
+                        { label: 'Always', value: 'always' as const },
+                      ] as const
+                    ).map((opt) => (
+                      <GlassMenuItem
+                        key={opt.label}
+                        onSelect={() => {
+                          const target = contextMenu.chat
+                          setContextMenu(null)
+                          onToggleMute(target, opt.value)
+                        }}
+                      >
+                        {opt.label}
+                      </GlassMenuItem>
+                    ))}
+                  </GlassMenuSubContent>
+                </GlassMenuSub>
+              )
+            ) : null}
 
-                {onArchive ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      const target = contextMenu.chat
-                      setContextMenu(null)
-                      onArchive(target)
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] hover:bg-fill"
-                  >
-                    <ArchiveIcon size={15} className="text-ink-2" />
-                    <span>{contextMenu.chat.archived ? 'Unarchive chat' : 'Archive chat'}</span>
-                  </button>
-                ) : null}
+            {onArchive ? (
+              <GlassMenuItem
+                onSelect={() => {
+                  const target = contextMenu.chat
+                  setContextMenu(null)
+                  onArchive(target)
+                }}
+              >
+                <ArchiveIcon size={15} />
+                <span>{contextMenu.chat.archived ? t('Unarchive chat') : t('Archive chat')}</span>
+              </GlassMenuItem>
+            ) : null}
 
-                {onClearChat || onDeleteChat ? (
-                  <div className="my-1 h-px bg-line" />
-                ) : null}
+            {onClearChat || onDeleteChat ? <GlassMenuSeparator /> : null}
 
-                {onClearChat ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      const target = contextMenu.chat
-                      setContextMenu(null)
-                      setConfirmAction({ kind: 'clear', chat: target })
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] hover:bg-fill"
-                  >
-                    <CloseIcon size={15} className="text-ink-2" />
-                    <span>Clear messages</span>
-                  </button>
-                ) : null}
+            {onClearChat ? (
+              <GlassMenuItem
+                onSelect={() => {
+                  const target = contextMenu.chat
+                  setContextMenu(null)
+                  setConfirmAction({ kind: 'clear', chat: target })
+                }}
+              >
+                <CloseIcon size={15} />
+                <span>{t('Clear chat')}</span>
+              </GlassMenuItem>
+            ) : null}
 
-                {onDeleteChat ? (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      const target = contextMenu.chat
-                      setContextMenu(null)
-                      setConfirmAction({ kind: 'delete', chat: target })
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-[13px] text-red-500 hover:bg-red-500/10"
-                  >
-                    <TrashIcon size={15} />
-                    <span>Delete chat</span>
-                  </button>
-                ) : null}
-                  </div>
-                </GlassCard>
-              </div>
-            </div>,
-            document.body,
-          )
-        : null}
+            {onDeleteChat ? (
+              <GlassMenuItem
+                destructive
+                onSelect={() => {
+                  const target = contextMenu.chat
+                  setContextMenu(null)
+                  setConfirmAction({ kind: 'delete', chat: target })
+                }}
+              >
+                <TrashIcon size={15} />
+                <span>{t('Delete chat')}</span>
+              </GlassMenuItem>
+            ) : null}
+          </>
+        ) : null}
+      </GlassContextMenu>
 
       <GlassDialog
         alert
