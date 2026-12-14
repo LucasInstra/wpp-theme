@@ -49,6 +49,7 @@ import {
   removeFavoriteSticker,
   removeRecentSticker,
 } from '../lib/stickerFavorites'
+import { clearDraft, getDraft, setDraft } from '../lib/drafts'
 import { Avatar } from './Avatar'
 import { StickerCreator } from './StickerCreator'
 import { StickerContextMenu } from './StickerContextMenu'
@@ -512,8 +513,7 @@ function renderMirrorText(text: string, mentions: PreservedMention[]): ReactNode
   )
 }
 
-// Drafts survive switching chats (and remounts), one per chat, like native.
-const drafts = new Map<string, string>()
+// Drafts live in ../lib/drafts (persisted to localStorage and reactive in ChatList).
 const recorderDiscard = new WeakMap<MediaRecorder, boolean>()
 
 function formatFileSize(bytes: number) {
@@ -660,6 +660,7 @@ export function Composer({
   const [emojiAutoIndex, setEmojiAutoIndex] = useState(0)
   const dismissedEmojiStartRef = useRef<number | null>(null)
   const editRestoreDraftRef = useRef<string | undefined>(undefined)
+  const draftChatIdRef = useRef(chatId)
   const lastEditIdRef = useRef<string | null>(null)
   const lastDropTokenRef = useRef(0)
   const [emojiOpen, setEmojiOpen] = useState(false)
@@ -1167,12 +1168,13 @@ export function Composer({
           editRestoreDraftRef.current !== undefined
             ? editRestoreDraftRef.current
             : textRef.current
-        if (draft.trim()) drafts.set(chatId, draft)
-        else drafts.delete(chatId)
+        if (draft.trim()) setDraft(chatId, draft)
+        else clearDraft(chatId)
       }
     }
 
-    setText(drafts.get(chatId) ?? '')
+    draftChatIdRef.current = chatId
+    setText(getDraft(chatId))
     setSelectedMentions([])
     setMentionTrigger(null)
     dismissedMentionStartRef.current = null
@@ -1218,8 +1220,8 @@ export function Composer({
         editRestoreDraftRef.current !== undefined
           ? editRestoreDraftRef.current
           : textRef.current
-      if (draft.trim()) drafts.set(chatId, draft)
-      else drafts.delete(chatId)
+      if (draft.trim()) setDraft(chatId, draft)
+      else clearDraft(chatId)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chatId])
@@ -1263,6 +1265,11 @@ export function Composer({
     element.style.height = 'auto'
     element.style.height = `${Math.min(element.scrollHeight, 144)}px`
   }, [text])
+
+  useEffect(() => {
+    if (draftChatIdRef.current !== chatId || editingPreview || pendingFiles.length > 0) return
+    setDraft(chatId, text)
+  }, [chatId, text, editingPreview, pendingFiles.length])
 
   const activeReply = editingPreview ? null : (replyPreview ?? null)
   const cancelReply = onCancelReply
@@ -1524,7 +1531,7 @@ export function Composer({
     setSelectedMentions([])
     setMentionTrigger(null)
     setEmojiTrigger(null)
-    drafts.delete(sentChatId)
+    clearDraft(sentChatId)
     if (quotedId && activeReplyIdRef.current === quotedId) cancelReply?.()
     try {
       await onSend(wireText, {

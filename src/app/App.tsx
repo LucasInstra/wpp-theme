@@ -4,6 +4,7 @@ import type {
   CallRecord,
   Chat,
   ContactEntry,
+  InteractiveButton,
   Me,
   Message,
   SendMediaOptions,
@@ -1907,6 +1908,18 @@ export function App({ client }: { client: WaClient }) {
       }
       onSendAudio={sendAudio}
       onSendSticker={sendSticker}
+      onReplyButton={
+        client.replyToButton
+          ? async (message: Message, button: InteractiveButton) => {
+              if (!active) return
+              try {
+                await client.replyToButton!(active.id, message.id, button)
+              } catch {
+                toast.error('Could not send button reply')
+              }
+            }
+          : undefined
+      }
       onGetChatInfo={getChatInfo}
       onLoadChatMedia={getChatMedia}
       onShowParticipant={showParticipant}

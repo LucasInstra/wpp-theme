@@ -22,6 +22,8 @@ import type {
   CallRecord,
   Chat,
   ChatInfo,
+  InteractiveButton,
+  InteractiveData,
   Me,
   Message,
   NewsletterSearchOptions,
@@ -71,6 +73,11 @@ function typeLabel(type?: string) {
       return 'Contact'
     case 'poll_creation':
       return 'Poll'
+    case 'interactive':
+    case 'buttons':
+    case 'list':
+    case 'template':
+      return 'Interactive message'
     case 'revoked':
       return 'Deleted message'
     case 'reaction':
@@ -232,11 +239,28 @@ function textOf(raw: any): string {
   if (raw.type === 'rich_response' || raw.richResponse || raw.rich_response) {
     return richTextOf(raw)
   }
+  const read = (key: string) => raw?.[key] ?? modelGet(raw, key)
   // Business "interactive"/template messages carry a JPEG/PNG thumbnail in
-  // `body` (base64 signature /9j/ or iVBORw0KGgo) and the text in `caption`.
-  const body = cleanBody(raw.body)
+  // `body` (base64 signature /9j/ or iVBORw0KGgo) and the text in `caption`,
+  // `interactiveHeader.title`, `title`, `footer`, or `list.description`.
+  const body = cleanBody(read('body'))
   const thumbnail = body.length > 200 && /^(\/9j\/|iVBORw0KGgo)/.test(body) && !/\s/.test(body)
-  return (thumbnail ? '' : body) || cleanBody(raw.caption)
+  const list = read('list')
+  const header = read('interactiveHeader')
+  const buttonsResponse = read('buttonsResponse')
+  const listResponse = read('listResponse')
+  return (
+    (thumbnail ? '' : body) ||
+    cleanBody(read('caption')) ||
+    cleanBody(list?.description) ||
+    cleanBody(list?.title) ||
+    cleanBody(header?.title) ||
+    cleanBody(read('title')) ||
+    cleanBody(read('footer')) ||
+    cleanBody(read('selectedDisplayText')) ||
+    cleanBody(buttonsResponse?.selectedDisplayText) ||
+    cleanBody(listResponse?.title)
+  )
 }
 
 function cleanName(value: any): string {
@@ -475,6 +499,103 @@ export function isSystemMessage(type?: string) {
 // The window-level WA Web Plus bridge is global, so only one handler may live.
 let toAngularHandler: ((event: Event) => void) | null = null
 
+let webpPreserveHookInstalled = false
+let preserveWebpStickerDepth = 0
+
+async function isWebpBlob(blob: Blob): Promise<boolean> {
+  if ((blob.type || '').toLowerCase() === 'image/webp') return true
+  if (blob.size < 12) return false
+  try {
+    const head = new Uint8Array(await blob.slice(0, 12).arrayBuffer())
+    return (
+      head[0] === 0x52 &&
+      head[1] === 0x49 &&
+      head[2] === 0x46 &&
+      head[3] === 0x46 &&
+      head[8] === 0x57 &&
+      head[9] === 0x45 &&
+      head[10] === 0x42 &&
+      head[11] === 0x50
+    )
+  } catch {
+    return false
+  }
+}
+
+// WhatsApp Web's processRawSticker re-encodes static WebP stickers through a
+// canvas (wa-js only preserves the original bytes for animated WebPs), giving
+// every re-send a new SHA-256 filehash and duplicating it in Recent Stickers.
+// Restoring res.mediaBlob for already-WebP stickers sent through sendSticker
+// keeps the filehash identical so WhatsApp updates the existing recent entry.
+function ensureWebpStickerPreserveHook(api: any): void {
+  if (webpPreserveHookInstalled) return
+  const fnRef = api?.whatsapp?.functions?.processRawSticker
+  const moduleIdMap = api?.whatsapp?._moduleIdMap
+  const loader = api?.loader
+  let mod: any = null
+
+  if (fnRef && moduleIdMap && typeof moduleIdMap.get === 'function') {
+    const modId = moduleIdMap.get(fnRef)
+    if (modId && typeof loader?.loadModule === 'function') {
+      try {
+        mod = loader.loadModule(modId)
+      } catch {
+        mod = null
+      }
+    }
+  }
+
+  if (!mod || typeof mod.processRawSticker !== 'function') {
+    mod =
+      loader?.search?.((m: any) => typeof m?.processRawSticker === 'function', false, 'processRawSticker') ??
+      loader?.search?.((m: any) => typeof m?.processRawSticker === 'function', false)
+  }
+
+  if (!mod || typeof mod.processRawSticker !== 'function') return
+
+  const original = mod.processRawSticker.bind(mod)
+  const wrapped = async function (...args: any[]) {
+    const res = await original(...args)
+    if (preserveWebpStickerDepth > 0) {
+      try {
+        const input = args[0]
+        const OpaqueData = api?.whatsapp?.OpaqueData
+        if (
+          input &&
+          typeof input.type === 'function' &&
+          input.type() === 'image/webp' &&
+          typeof input.forceToBlob === 'function' &&
+          OpaqueData &&
+          typeof OpaqueData.createFromData === 'function' &&
+          res &&
+          typeof res === 'object'
+        ) {
+          const origBlob = input.forceToBlob()
+          if (origBlob instanceof Blob && origBlob.size > 0) {
+            res.mediaBlob = await OpaqueData.createFromData(origBlob, 'image/webp')
+          }
+        }
+      } catch {
+        /* fall back to original processRawSticker output */
+      }
+    }
+    return res
+  }
+
+  const desc = Object.getOwnPropertyDescriptor(mod, 'processRawSticker')
+  if (desc && !desc.writable && desc.configurable) {
+    Object.defineProperty(mod, 'processRawSticker', {
+      configurable: true,
+      enumerable: desc.enumerable ?? true,
+      writable: true,
+      value: wrapped,
+    })
+  } else {
+    mod.processRawSticker = wrapped
+  }
+  webpPreserveHookInstalled = true
+}
+
 export function createRealClient(): WaClient {
   if (toAngularHandler && typeof window !== 'undefined') {
     window.removeEventListener('toAngular', toAngularHandler)
@@ -500,6 +621,41 @@ export function createRealClient(): WaClient {
   const chatMediaCache = new Map<string, Message[]>()
   const presence = new Map<string, Presence>()
   const presenceListeners = new Set<(chatId: string, online: boolean, typing: boolean) => void>()
+  let activePresenceCleanup: (() => void) | null = null
+
+  function notifyPresence(chatId: string, online: boolean, typing: boolean) {
+    if (!chatId) return
+    const targets = new Set<string>([chatId])
+    try {
+      const chat = chatModel(chatId)
+      const canonical = serialized(chat?.id)
+      if (canonical) targets.add(canonical)
+      if (activeChat && normWid(activeChat) === normWid(chatId)) {
+        targets.add(activeChat)
+      }
+    } catch {
+      /* ignore alias lookup errors */
+    }
+    for (const id of targets) {
+      presence.set(id, { online, typing })
+      for (const listener of presenceListeners) listener(id, online, typing)
+    }
+  }
+
+  function readPresenceModel(model: any): { chatId: string; online: boolean; typing: boolean } | null {
+    if (!model || typeof model !== 'object') return null
+    const chatId = serialized(model?.id ?? modelGet(model, 'id'))
+    if (!chatId) return null
+    const isComposing = (value: string) => value === 'composing' || value === 'recording'
+    const chatstate = model?.chatstate ?? modelGet(model, 'chatstate')
+    const chatstateType = String(chatstate?.type ?? modelGet(chatstate, 'type') ?? '').toLowerCase()
+    const participantStates = extractModels(model?.chatstates ?? modelGet(model, 'chatstates')).map(
+      (s: any) => String(s?.type ?? modelGet(s, 'type') ?? '').toLowerCase(),
+    )
+    const typing = isComposing(chatstateType) || participantStates.some(isComposing)
+    const online = Boolean(model?.isOnline ?? modelGet(model, 'isOnline')) || typing
+    return { chatId, online, typing }
+  }
   // messageId -> senderId -> emoji. One entry per actor, so a reaction or
   // removal by one sender never overwrites another actor on the same message.
   const reactionCache = new Map<string, Map<string, string>>()
@@ -1196,6 +1352,14 @@ export function createRealClient(): WaClient {
     let location: Message['location']
     let contacts: Message['contacts']
     let linkPreview: Message['linkPreview']
+    let interactive: InteractiveData | undefined
+    const field = (key: string) => {
+      try {
+        return raw?.[key] ?? modelGet(raw, key)
+      } catch {
+        return undefined
+      }
+    }
     try {
       if (type === 'poll_creation') {
         const rawOpts = extractModels(raw?.pollOptions ?? modelGet(raw, 'pollOptions'))
@@ -1265,10 +1429,246 @@ export function createRealClient(): WaClient {
           }
         }
       }
+
+      const buttons: InteractiveButton[] = []
+      const seenButtons = new Set<string>()
+      const pushButton = (btn: InteractiveButton) => {
+        const label = btn.label.trim()
+        if (!label) return
+        const key = `${btn.kind}:${btn.id}:${label}`
+        if (seenButtons.has(key)) return
+        seenButtons.add(key)
+        buttons.push({ ...btn, label })
+      }
+
+      const hydrated = field('hydratedButtons')
+      if (Array.isArray(hydrated)) {
+        hydrated.forEach((entry: any, idx: number) => {
+          const index = typeof entry?.index === 'number' ? entry.index : idx
+          if (entry?.quickReplyButton) {
+            pushButton({
+              id: String(entry.quickReplyButton.id ?? index),
+              label: String(entry.quickReplyButton.displayText ?? ''),
+              kind: 'reply',
+              index,
+              source: 'hydrated',
+            })
+          } else if (entry?.urlButton) {
+            pushButton({
+              id: String(index),
+              label: String(entry.urlButton.displayText ?? ''),
+              kind: 'url',
+              index,
+              url: typeof entry.urlButton.url === 'string' ? entry.urlButton.url : undefined,
+              source: 'hydrated',
+            })
+          } else if (entry?.callButton) {
+            pushButton({
+              id: String(index),
+              label: String(entry.callButton.displayText ?? ''),
+              kind: 'call',
+              index,
+              phone:
+                typeof entry.callButton.phoneNumber === 'string'
+                  ? entry.callButton.phoneNumber
+                  : undefined,
+              source: 'hydrated',
+            })
+          }
+        })
+      }
+
+      if (buttons.length === 0) {
+        const tplButtons = extractModels(field('buttons'))
+        tplButtons.forEach((entry: any, idx: number) => {
+          const label = String(entry?.displayText ?? entry?.text ?? modelGet(entry, 'displayText') ?? '')
+          const subtype = String(entry?.subtype ?? entry?.type ?? modelGet(entry, 'subtype') ?? '').toLowerCase()
+          const url = entry?.url ?? modelGet(entry, 'url')
+          const phone = entry?.phoneNumber ?? modelGet(entry, 'phoneNumber')
+          const kind: InteractiveButton['kind'] =
+            subtype === 'url' || url
+              ? 'url'
+              : subtype === 'call' || phone
+                ? 'call'
+                : 'reply'
+          pushButton({
+            id: String(entry?.id ?? modelGet(entry, 'id') ?? idx),
+            label,
+            kind,
+            index: idx,
+            ...(typeof url === 'string' && url ? { url } : {}),
+            ...(typeof phone === 'string' && phone ? { phone } : {}),
+            source: 'hydrated',
+          })
+        })
+      }
+
+      if (buttons.length === 0) {
+        const dynButtons = field('dynamicReplyButtons')
+        if (Array.isArray(dynButtons)) {
+          dynButtons.forEach((entry: any, idx: number) => {
+            pushButton({
+              id: String(entry?.buttonId ?? idx),
+              label: String(entry?.buttonText?.displayText ?? ''),
+              kind: 'reply',
+              index: idx,
+              source: 'dynamic',
+            })
+          })
+        }
+      }
+
+      if (buttons.length === 0) {
+        const repButtons = extractModels(field('replyButtons'))
+        repButtons.forEach((entry: any, idx: number) => {
+          pushButton({
+            id: String(entry?.id ?? modelGet(entry, 'id') ?? idx),
+            label: String(entry?.displayText ?? entry?.text ?? modelGet(entry, 'displayText') ?? ''),
+            kind: 'reply',
+            index: idx,
+            source: 'dynamic',
+          })
+        })
+      }
+
+      if (buttons.length === 0) {
+        const payload = field('interactivePayload')
+        const nfButtons = payload?.buttons
+        if (Array.isArray(nfButtons)) {
+          nfButtons.forEach((entry: any, idx: number) => {
+            const name = String(entry?.name ?? '')
+            let params: any = {}
+            if (typeof entry?.buttonParamsJson === 'string' && entry.buttonParamsJson) {
+              try {
+                params = JSON.parse(entry.buttonParamsJson)
+              } catch {
+                params = {}
+              }
+            }
+            if (name === 'quick_reply') {
+              pushButton({
+                id: String(params?.id ?? idx),
+                label: String(params?.display_text ?? ''),
+                kind: 'reply',
+                index: idx,
+                source: 'native_flow',
+              })
+            } else if (name === 'cta_url') {
+              pushButton({
+                id: String(params?.id ?? idx),
+                label: String(params?.display_text ?? ''),
+                kind: 'url',
+                index: idx,
+                url: params?.url || params?.merchant_url || undefined,
+                source: 'native_flow',
+              })
+            } else if (name === 'cta_call') {
+              pushButton({
+                id: String(params?.id ?? idx),
+                label: String(params?.display_text ?? ''),
+                kind: 'call',
+                index: idx,
+                phone: params?.phone_number || undefined,
+                source: 'native_flow',
+              })
+            } else if (name === 'cta_copy') {
+              pushButton({
+                id: String(params?.id ?? idx),
+                label: String(params?.display_text ?? ''),
+                kind: 'copy',
+                index: idx,
+                copyCode: params?.copy_code || undefined,
+                source: 'native_flow',
+              })
+            } else if (name === 'single_select') {
+              const sections = Array.isArray(params?.sections) ? params.sections : []
+              let addedRow = false
+              for (const section of sections) {
+                const rows = Array.isArray(section?.rows) ? section.rows : []
+                for (const row of rows) {
+                  pushButton({
+                    id: String(row?.id ?? row?.rowId ?? buttons.length),
+                    label: String(row?.title ?? ''),
+                    kind: 'reply',
+                    index: buttons.length,
+                    source: 'list',
+                  })
+                  addedRow = true
+                }
+              }
+              if (!addedRow && params?.title) {
+                pushButton({
+                  id: String(idx),
+                  label: String(params.title),
+                  kind: 'list',
+                  index: idx,
+                  source: 'list',
+                })
+              }
+            }
+          })
+        }
+      }
+
+      const listObj = field('list')
+      if (buttons.length === 0 && listObj && typeof listObj === 'object') {
+        const sections = Array.isArray(listObj.sections) ? listObj.sections : []
+        let addedRow = false
+        for (const section of sections) {
+          const rows = Array.isArray(section?.rows) ? section.rows : []
+          for (const row of rows) {
+            pushButton({
+              id: String(row?.rowId ?? row?.id ?? buttons.length),
+              label: String(row?.title ?? ''),
+              kind: 'reply',
+              index: buttons.length,
+              source: 'list',
+            })
+            addedRow = true
+          }
+        }
+        if (!addedRow && typeof listObj.buttonText === 'string' && listObj.buttonText.trim()) {
+          pushButton({
+            id: '0',
+            label: listObj.buttonText,
+            kind: 'list',
+            index: 0,
+            source: 'list',
+          })
+        }
+      }
+
+      const isInteractiveType =
+        type === 'interactive' ||
+        type === 'buttons' ||
+        type === 'list' ||
+        type === 'template' ||
+        Boolean(
+          field('isDynamicReplyButtonsMsg') ||
+            field('hasTemplateButtons') ||
+            field('nativeFlowInteractiveMsg') ||
+            field('interactivePayload') ||
+            field('interactiveHeader'),
+        )
+      const header = field('interactiveHeader')
+      const title =
+        cleanBody(header?.title) ||
+        cleanBody(listObj?.title) ||
+        (isInteractiveType || buttons.length > 0 ? cleanBody(field('title')) : '')
+      const subtitle = cleanBody(header?.subtitle)
+      const footer = cleanBody(field('footer')) || cleanBody(listObj?.footerText)
+      if (buttons.length > 0 || (isInteractiveType && (title || subtitle || footer))) {
+        interactive = {
+          ...(title ? { title } : {}),
+          ...(subtitle ? { subtitle } : {}),
+          ...(footer ? { footer } : {}),
+          buttons,
+        }
+      }
     } catch {
       /* ignore malformed rich fields */
     }
-    return { poll, location, contacts, linkPreview }
+    return { poll, location, contacts, linkPreview, interactive }
   }
 
   function toMessage(raw: any, chatId: string): Message {
@@ -1437,11 +1837,18 @@ export function createRealClient(): WaClient {
       }
     }
 
+    const rich = extractRichMessage(raw, type)
+
     return {
       id,
       dedupeKey: raw?.id?.id || messageStub(id),
       chatId,
-      body: body || typeLabel(type),
+      body:
+        body ||
+        rich.interactive?.title ||
+        rich.interactive?.footer ||
+        rich.interactive?.buttons[0]?.label ||
+        typeLabel(type),
       ...mediaMeta(raw, type),
       timestamp: (raw?.t ?? 0) * 1000,
       fromMe,
@@ -1466,7 +1873,7 @@ export function createRealClient(): WaClient {
       forwarded:
         raw?.isForwarded === true || Number(raw?.forwardingScore) > 0 ? true : undefined,
       forwardedMany: Number(raw?.forwardingScore) >= 5 ? true : undefined,
-      ...extractRichMessage(raw, type),
+      ...rich,
     }
   }
 
@@ -1726,6 +2133,115 @@ export function createRealClient(): WaClient {
     }
   }
 
+  function createNoopQpl(): any {
+    const fn: any = () => proxy
+    const proxy: any = new Proxy(fn, {
+      get(_target, prop) {
+        if (prop === 'then' || prop === Symbol.toPrimitive) return undefined
+        return proxy
+      },
+      apply() {
+        return proxy
+      },
+    })
+    return proxy
+  }
+
+  function decodeMediaKeyBytes(mediaKey: unknown): Uint8Array<ArrayBuffer> | null {
+    if (!mediaKey) return null
+    if (mediaKey instanceof ArrayBuffer) {
+      if (mediaKey.byteLength === 0) return null
+      const out = new Uint8Array(new ArrayBuffer(mediaKey.byteLength))
+      out.set(new Uint8Array(mediaKey))
+      return out
+    }
+    if (ArrayBuffer.isView(mediaKey)) {
+      if (mediaKey.byteLength === 0) return null
+      const out = new Uint8Array(new ArrayBuffer(mediaKey.byteLength))
+      out.set(new Uint8Array(mediaKey.buffer, mediaKey.byteOffset, mediaKey.byteLength))
+      return out
+    }
+    if (typeof mediaKey === 'string') {
+      const normalized = mediaKey.trim().replace(/-/g, '+').replace(/_/g, '/')
+      if (!normalized) return null
+      try {
+        const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=')
+        const bin = atob(padded)
+        if (!bin.length) return null
+        const out = new Uint8Array(new ArrayBuffer(bin.length))
+        for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i)
+        return out
+      } catch {
+        return null
+      }
+    }
+    return null
+  }
+
+  async function decryptWhatsAppAudioBlob(
+    urls: string[],
+    mediaKey: unknown,
+    mime: string,
+  ): Promise<Blob | null> {
+    if (!urls.length || typeof crypto === 'undefined' || !crypto.subtle) return null
+    const keyBytes = decodeMediaKeyBytes(mediaKey)
+    if (!keyBytes || keyBytes.byteLength === 0) return null
+
+    let encBuf: ArrayBuffer | null = null
+    for (const url of urls) {
+      try {
+        const res = await fetch(url)
+        if (!res.ok) continue
+        const buf = await res.arrayBuffer()
+        if (buf.byteLength > 10) {
+          encBuf = buf
+          break
+        }
+      } catch {
+        /* try next candidate URL */
+      }
+    }
+    if (!encBuf) return null
+
+    const ciphertext = new Uint8Array(new ArrayBuffer(encBuf.byteLength - 10))
+    ciphertext.set(new Uint8Array(encBuf, 0, encBuf.byteLength - 10))
+
+    const hkdfKey = await crypto.subtle.importKey('raw', keyBytes, 'HKDF', false, ['deriveBits'])
+    const salt = new Uint8Array(new ArrayBuffer(32))
+    const encoder = new TextEncoder()
+
+    for (const infoStr of ['WhatsApp Audio Keys', 'WhatsApp Image Keys']) {
+      try {
+        const infoEncoded = encoder.encode(infoStr)
+        const info = new Uint8Array(new ArrayBuffer(infoEncoded.byteLength))
+        info.set(infoEncoded)
+        const expandedBits = await crypto.subtle.deriveBits(
+          { name: 'HKDF', hash: 'SHA-256', salt, info },
+          hkdfKey,
+          112 * 8,
+        )
+        const iv = new Uint8Array(new ArrayBuffer(16))
+        iv.set(new Uint8Array(expandedBits, 0, 16))
+        const cipherKeyBytes = new Uint8Array(new ArrayBuffer(32))
+        cipherKeyBytes.set(new Uint8Array(expandedBits, 16, 32))
+        const aesKey = await crypto.subtle.importKey(
+          'raw',
+          cipherKeyBytes,
+          { name: 'AES-CBC' },
+          false,
+          ['decrypt'],
+        )
+        const plaintext = await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, aesKey, ciphertext)
+        if (plaintext.byteLength > 0) {
+          return new Blob([plaintext], { type: mime })
+        }
+      } catch {
+        /* try next HKDF info label */
+      }
+    }
+    return null
+  }
+
   async function loadStickerAudioUrl(messageId: string): Promise<string | null> {
     if (!messageId) return null
     const stub = messageStub(messageId)
@@ -1839,27 +2355,48 @@ export function createRealClient(): WaClient {
             )
           const dm = dmMod?.downloadManager
           if (dm && typeof dm.downloadAndMaybeDecrypt === 'function') {
-            const noopQpl = new Proxy(
-              {},
-              {
-                get: () => () => undefined,
-              },
-            )
-            const decrypted = await dm.downloadAndMaybeDecrypt({
-              directPath,
-              encFilehash,
-              filehash,
-              mediaKey,
-              mediaKeyTimestamp,
-              type: 'audio',
-              mode: 'full',
-              rmrReason: 1,
-              isUserInitiated: true,
-              downloadEvenIfExpensive: true,
-              qplEvent: noopQpl,
-              signal: new AbortController().signal,
-            })
-            blob = toNonEmptyBlob(decrypted)
+            try {
+              const noopQpl = createNoopQpl()
+              const decrypted = await dm.downloadAndMaybeDecrypt({
+                directPath,
+                encFilehash,
+                filehash,
+                mediaKey,
+                mediaKeyTimestamp,
+                type: 'audio',
+                mode: 'full',
+                rmrReason: 1,
+                isUserInitiated: true,
+                downloadEvenIfExpensive: true,
+                qplEvent: noopQpl,
+                downloadQplEvent: noopQpl,
+                qpl: noopQpl,
+                signal: new AbortController().signal,
+              })
+              blob = toNonEmptyBlob(decrypted)
+            } catch {
+              /* fall through to direct WebCrypto decryption */
+            }
+          }
+        }
+
+        // 5. Direct WebCrypto HKDF-SHA256 + AES-256-CBC fallback (immune to WA Web QPL changes)
+        if (!blob && mediaKey) {
+          const rawCandidates = [saGet('deprecatedMms3Url'), saGet('url'), directPath]
+          const candidateUrls: string[] = []
+          for (const raw of rawCandidates) {
+            if (typeof raw !== 'string' || !raw) continue
+            const normalized = raw.startsWith('http')
+              ? raw
+              : raw.startsWith('/')
+                ? `https://mmg.whatsapp.net${raw}`
+                : ''
+            if (normalized && !candidateUrls.includes(normalized)) {
+              candidateUrls.push(normalized)
+            }
+          }
+          if (candidateUrls.length > 0) {
+            blob = await decryptWhatsAppAudioBlob(candidateUrls, mediaKey, mime)
           }
         }
 
@@ -2322,7 +2859,7 @@ export function createRealClient(): WaClient {
         if (!message.id || seen.has(seenKey)) continue
         // Empty placeholders (Meta AI prompts/echoes, empty rich responses)
         // are not messages the UI can render.
-        if (!message.body) continue
+        if (!message.body && !message.interactive) continue
         seen.add(seenKey)
         list.push(message)
       }
@@ -2711,19 +3248,33 @@ export function createRealClient(): WaClient {
       const api = wpp()
       const fn = api?.chat?.sendFileMessage
       if (typeof fn !== 'function') throw new Error('WPP.chat.sendFileMessage unavailable')
-      const result = options?.stickerAudio
-        ? await sendNativeSoundSticker(
-            api,
-            chatId,
-            blob,
-            options.stickerAudio.blob,
-            options.stickerAudio.durationSec,
-            options.quotedId,
-          )
-        : await fn(chatId, blob, {
-            type: 'sticker',
-            ...(options?.quotedId ? { quotedMsg: options.quotedId } : {}),
-          })
+      const webp = await isWebpBlob(blob)
+      const sendBlob =
+        webp && (blob.type || '').toLowerCase() !== 'image/webp'
+          ? new Blob([blob], { type: 'image/webp' })
+          : blob
+      if (webp) {
+        ensureWebpStickerPreserveHook(api)
+        preserveWebpStickerDepth += 1
+      }
+      let result: any
+      try {
+        result = options?.stickerAudio
+          ? await sendNativeSoundSticker(
+              api,
+              chatId,
+              sendBlob,
+              options.stickerAudio.blob,
+              options.stickerAudio.durationSec,
+              options.quotedId,
+            )
+          : await fn(chatId, sendBlob, {
+              type: 'sticker',
+              ...(options?.quotedId ? { quotedMsg: options.quotedId } : {}),
+            })
+      } finally {
+        if (webp) preserveWebpStickerDepth -= 1
+      }
       const sentId = serialized(result?.id)
       const finalId = sentId || `local-${Date.now()}-${++localCounter}`
       const stub = sentId ? messageStub(sentId) : undefined
@@ -2808,6 +3359,37 @@ export function createRealClient(): WaClient {
           selectableCount,
         },
       }
+    },
+
+    async replyToButton(chatId, messageId, button) {
+      const api: any = wpp()
+      if (button.source === 'hydrated' && typeof api?.chat?.replyToButtonMessage === 'function') {
+        try {
+          await api.chat.replyToButtonMessage(chatId, messageId, { buttonIndex: button.index })
+          return
+        } catch {
+          /* fall through to direct sendTextMsgToChat / sendTextMessage */
+        }
+      }
+      const chat = api?.whatsapp?.ChatStore?.get?.(chatId)
+      const quotedMsg = api?.whatsapp?.MsgStore?.get?.(messageId)
+      const sendToChat = api?.whatsapp?.functions?.sendTextMsgToChat
+      if (chat && typeof sendToChat === 'function') {
+        try {
+          await sendToChat(chat, button.label, {
+            ...(quotedMsg ? { quotedMsg } : {}),
+            selectedButtonId: button.id,
+            selectedId: button.id,
+            selectedIndex: button.index,
+          })
+          return
+        } catch {
+          /* fall through to sendTextMessage */
+        }
+      }
+      const sendText = api?.chat?.sendTextMessage
+      if (typeof sendText !== 'function') throw new Error('WPP.chat.sendTextMessage unavailable')
+      await sendText(chatId, button.label, { quotedMsg: messageId })
     },
 
     async getCalls() {
@@ -4393,30 +4975,59 @@ export function createRealClient(): WaClient {
     avatar,
 
     setActiveChat(chatId) {
-      const api = wpp()
+      const api: any = wpp()
       if (activeChat === chatId) return
-      if (activeChat) {
-        const previous = activeChat
+      if (activePresenceCleanup) {
         try {
-          void Promise.resolve(api?.contact?.unsubscribePresence?.(previous)).catch(() => {})
+          activePresenceCleanup()
         } catch {
           /* ignore */
         }
+        activePresenceCleanup = null
+      }
+      if (activeChat) {
+        const previous = activeChat
         presence.delete(previous)
         for (const listener of presenceListeners) listener(previous, false, false)
       }
       activeChat = chatId
       if (chatId) {
         try {
-          // Groups subscribe through the group presence bridge; individual
-          // chats through the user/contact presence bridge.
-          if (chatId.endsWith('@g.us')) {
-            const subscribeGroup = api?.whatsapp?.subscribeGroupPresence
-            if (typeof subscribeGroup === 'function') subscribeGroup(chatId)
-          } else {
-            const subscribeUser =
-              api?.contact?.subscribeUserPresence ?? api?.contact?.subscribePresence
-            void Promise.resolve(subscribeUser?.(chatId)).catch(() => {})
+          const subscribePresence =
+            api?.contact?.subscribePresence ?? api?.contact?.subscribeUserPresence
+          void Promise.resolve(subscribePresence?.(chatId)).catch(() => {})
+          const chat = chatModel(chatId)
+          const chatPresence =
+            chat?.presence ??
+            api?.whatsapp?.PresenceStore?.get?.(chatId) ??
+            null
+          void Promise.resolve(chatPresence?.subscribe?.()).catch(() => {})
+          if (chatPresence && typeof chatPresence === 'object') {
+            const emit = () => {
+              const state = readPresenceModel(chatPresence)
+              if (state) notifyPresence(chatId, state.online, state.typing)
+            }
+            emit()
+            const offs: Array<() => void> = []
+            const bind = (target: any, events: string) => {
+              if (!target || typeof target.on !== 'function' || typeof target.off !== 'function') {
+                return
+              }
+              target.on(events, emit)
+              offs.push(() => target.off(events, emit))
+            }
+            bind(chatPresence, 'change change:isOnline change:chatstate change:chatstate.type')
+            bind(chatPresence.chatstate, 'change change:type')
+            bind(chatPresence.chatstates, 'add remove change change:type')
+            activePresenceCleanup = () => {
+              for (const off of offs) {
+                try {
+                  off()
+                } catch {
+                  /* ignore */
+                }
+              }
+            }
           }
         } catch {
           /* ignore */
@@ -4454,7 +5065,7 @@ export function createRealClient(): WaClient {
             // real rich response (and outbound echoes can arrive with an empty
             // body). They have nothing to render; keeping them produces a blank
             // bubble above the user's own message until the chat is reloaded.
-            if (!message.body) return
+            if (!message.body && !message.interactive) return
             if (message.system && !message.viewOnce && !textOf(raw)) return
             cb(message)
             if (!message.fromMe && !message.pending) {
@@ -4481,7 +5092,7 @@ export function createRealClient(): WaClient {
               if (!chatId) continue
               const wasPending = model?.type !== 'ciphertext' && pendingIds.has(serialized(model?.id))
               const message = toMessage(model, chatId)
-              if (!message.id || !message.body) continue
+              if (!message.id || (!message.body && !message.interactive)) continue
               if (message.pending) pendingIds.add(message.id)
               else pendingIds.delete(message.id)
               cb(message)
@@ -4616,12 +5227,27 @@ export function createRealClient(): WaClient {
           const typing =
             composing(payload?.state) || participants.some((item) => composing(item?.state))
           const online = !!payload?.isOnline || typing
-          presence.set(chatId, { online, typing })
-          cb(chatId, online, typing)
+          notifyPresence(chatId, online, typing)
         })
+        const store = wpp()?.whatsapp?.PresenceStore
+        const onStoreChange = (model: any) => {
+          const state = readPresenceModel(model)
+          if (state) notifyPresence(state.chatId, state.online, state.typing)
+        }
+        const storeEvents = 'change change:isOnline change:chatstate change:chatstate.type add'
+        if (store && typeof store.on === 'function' && typeof store.off === 'function') {
+          store.on(storeEvents, onStoreChange)
+        }
         return () => {
           presenceListeners.delete(cb)
           off()
+          if (store && typeof store.off === 'function') {
+            try {
+              store.off(storeEvents, onStoreChange)
+            } catch {
+              /* ignore */
+            }
+          }
         }
       },
 

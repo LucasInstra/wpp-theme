@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { ChatInfo, ContactEntry, Message } from '../client/types'
+import type { ChatInfo, ContactEntry, InteractiveButton, Message } from '../client/types'
 import { cn } from '../lib/cn'
 import { formatClock, formatDayLabel, normalizeText } from '../lib/time'
 import { Avatar } from './Avatar'
@@ -85,6 +85,7 @@ type Props = {
   // Async implementations are welcome; failures are left to that layer.
   onReact?: (messageId: string, emoji: string | false) => void | Promise<void>
   onReply?: (message: Message) => void
+  onReplyButton?: (message: Message, button: InteractiveButton) => void | Promise<void>
   onEdit?: (message: Message) => void
   onRetryMessage?: (message: Message) => void | Promise<void>
   onDismissFailed?: (message: Message) => void
@@ -399,7 +400,7 @@ function MessageText({
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="underline decoration-current/50 underline-offset-2 hover:decoration-current"
+            className="text-current underline decoration-current/50 underline-offset-2 hover:decoration-current"
           >
             <Highlighted text={part.text} query={query} />
           </a>
@@ -506,6 +507,7 @@ function MediaImage({
   width,
   height,
   onOpen,
+  replaySeq = 0,
 }: {
   messageId: string
   load?: MediaLoader
@@ -524,9 +526,13 @@ function MediaImage({
   height?: number
   // Opens the media lightbox (photos only; stickers stay non-clickable).
   onOpen?: () => void
+  // Incremented to restart an animated WebP sticker from frame 0.
+  replaySeq?: number
 }) {
   const [url, setUrl] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
+  const [replayUrl, setReplayUrl] = useState<string | null>(null)
+  const replayUrlRef = useRef<string | null>(null)
 
   useEffect(() => {
     if (!load) return
@@ -566,6 +572,37 @@ function MediaImage({
     }
   }, [messageId, load])
 
+  useEffect(() => {
+    setReplayUrl(null)
+    return () => {
+      if (replayUrlRef.current) {
+        URL.revokeObjectURL(replayUrlRef.current)
+        replayUrlRef.current = null
+      }
+    }
+  }, [url])
+
+  useEffect(() => {
+    if (!sticker || !url || !replaySeq) return
+    let alive = true
+    void fetch(url)
+      .then((res) => res.blob())
+      .then((blob) => {
+        if (!alive) return
+        const fresh = URL.createObjectURL(blob)
+        const prev = replayUrlRef.current
+        replayUrlRef.current = fresh
+        setReplayUrl(fresh)
+        if (prev) {
+          window.requestAnimationFrame(() => URL.revokeObjectURL(prev))
+        }
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [sticker, url, replaySeq])
+
   const aspectRatio =
     width && height && width > 0 && height > 0 ? `${width} / ${height}` : undefined
 
@@ -573,7 +610,14 @@ function MediaImage({
     // Stickers render bubble-less at the MessageList level; this branch only
     // sizes the artwork itself (~180px, no crop, no rounding of the die-cut).
     if (sticker) {
-      return <img src={url} alt={alt} draggable={false} className="block size-45 object-contain" />
+      return (
+        <img
+          src={replayUrl ?? url}
+          alt={alt}
+          draggable={false}
+          className="block size-45 object-contain"
+        />
+      )
     }
     // Photo in the bubble: proportional containment without crop (no w-full /
     // object-cover), auto width up to 330px and automatic height, so the
@@ -1884,6 +1928,7 @@ export function MessageList({
   query,
   onReact,
   onReply,
+  onReplyButton,
   onEdit,
   onRetryMessage,
   onDismissFailed,
@@ -1922,9 +1967,12 @@ export function MessageList({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
   const [playingStickerId, setPlayingStickerId] = useState<string | null>(null)
   const [loadingStickerAudioId, setLoadingStickerAudioId] = useState<string | null>(null)
+  const [stickerReplaySeq, setStickerReplaySeq] = useState<Record<string, number>>({})
+  const [replyingButtonKey, setReplyingButtonKey] = useState<string | null>(null)
   const stickerAudioRef = useRef<HTMLAudioElement | null>(null)
 
   useEffect(() => {
+    setStickerReplaySeq({})
     return () => {
       stickerAudioRef.current?.pause()
       stickerAudioRef.current = null
@@ -1968,6 +2016,10 @@ export function MessageList({
             setPlayingStickerId(null)
           }
         }
+        setStickerReplaySeq((prev) => ({
+          ...prev,
+          [messageId]: (prev[messageId] ?? 0) + 1,
+        }))
         setPlayingStickerId(messageId)
         await audio.play()
       } catch {
@@ -2588,12 +2640,12 @@ export function MessageList({
           // Near the top: fetch the previous page before the user hits it.
           if (element.scrollTop < 600 && !query) requestOlder()
         }}
-        className="flex h-full flex-col overflow-x-hidden overflow-y-auto px-5 pt-3 pb-2"
+        className="flex h-full flex-col overflow-x-hidden overflow-y-auto px-5 pt-3"
       >
         <div
           ref={innerRef}
           className={cn(
-            'mx-auto flex w-full flex-col gap-[2px]',
+            'mx-auto flex w-full flex-col gap-[2px] pb-3',
             announcement ? 'max-w-[820px]' : 'max-w-[1100px]',
             !loading && items.length > 0 && 'mt-auto',
           )}
@@ -2798,10 +2850,6 @@ export function MessageList({
                 !isSticker &&
                 !((isImage || isVideo || isDocument) && GENERIC_MEDIA_BODIES.has(message.body)) &&
                 !(isDocument && (!message.filename || message.body === message.filename))
-              // A typed line break means the text already occupies its own
-              // lines; put the clock/ticks on a clean row underneath instead of
-              // squeezing them onto the last line.
-              const bodyHasNewline = /[\r\n]/.test(message.body)
               // Group bubbles hang their tail at the top-left, next to the
               // sender avatar and name; one-to-one incoming bubbles keep it at
               // the bottom-left like native WhatsApp.
@@ -3020,12 +3068,11 @@ export function MessageList({
                       <span
                         data-message-hover-actions=""
                         className={cn(
-                          // display:none keeps the glass lenses out of the
-                          // scroll area while idle (they used to add ~14px of
-                          // empty space under the last bubble). They appear on
-                          // hover, or when the row already holds keyboard focus.
-                          'absolute top-1/2 z-20 hidden -translate-y-1/2 flex-row gap-1 group-hover/msg:flex group-focus-within/msg:flex',
-                          message.fromMe ? '-left-[72px]' : '-right-[72px]',
+                          // Clip the glass lenses' oversized shadow canvas so hovering the last
+                          // bubble never inflates the scroll container's scrollHeight (which
+                          // toggled the scrollbar / shifted the last message in a hover loop).
+                          'pointer-events-none absolute top-1/2 z-20 hidden -translate-y-1/2 flex-row gap-1 overflow-clip p-2 group-hover/msg:flex group-focus-within/msg:flex',
+                          message.fromMe ? 'right-full -mr-1' : 'left-full -ml-1',
                         )}
                       >
                         {onReply ? (
@@ -3035,12 +3082,12 @@ export function MessageList({
                             icon={<ArrowLeftIcon size={15} />}
                             size="sm"
                             pull={false}
-                            className="w-8 !px-0"
+                            className="pointer-events-auto w-8 !px-0"
                             onClick={() => onReply(message)}
                           />
                         ) : null}
                         {onReact ? (
-                          <span data-reaction-anchor="" className="inline-flex">
+                          <span data-reaction-anchor="" className="pointer-events-auto inline-flex">
                             <GlassButton
                               aria-label="React"
                               title="React"
@@ -3352,6 +3399,7 @@ export function MessageList({
                           width={dimensions?.width}
                           height={dimensions?.height}
                           onOpen={isSticker ? undefined : () => openLightbox(message.id)}
+                          replaySeq={isSticker ? (stickerReplaySeq[message.id] ?? 0) : 0}
                         />
                         {isSticker && message.hasStickerAudio && onLoadStickerAudio ? (
                           <div className="absolute bottom-1.5 left-1.5 z-10">
@@ -3479,7 +3527,7 @@ export function MessageList({
                         href={`https://www.google.com/maps?q=${message.location.lat},${message.location.lng}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="my-1 flex min-w-[220px] max-w-[300px] items-center gap-2.5 rounded-xl bg-black/[0.06] p-2.5 transition-opacity hover:opacity-90 dark:bg-white/[0.08]"
+                        className="my-1 flex min-w-[220px] max-w-[300px] items-center gap-2.5 rounded-xl bg-black/[0.06] p-2.5 text-current no-underline transition-opacity hover:opacity-90 dark:bg-white/[0.08]"
                       >
                         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent/20 text-accent">
                           <PinIcon size={18} />
@@ -3537,7 +3585,7 @@ export function MessageList({
                         href={message.linkPreview.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mb-1.5 flex max-w-[340px] items-center gap-2.5 overflow-hidden rounded-xl bg-black/[0.06] p-2 transition-opacity hover:opacity-90 dark:bg-white/[0.08]"
+                        className="mb-1.5 flex max-w-[340px] items-center gap-2.5 overflow-hidden rounded-xl bg-black/[0.06] p-2 text-current no-underline transition-opacity hover:opacity-90 dark:bg-white/[0.08]"
                       >
                         {message.linkPreview.thumbnail ? (
                           <img
@@ -3563,89 +3611,186 @@ export function MessageList({
                         </span>
                       </a>
                     ) : null}
-                    {showBody && !message.poll && !message.location && !message.contacts ? (
-                      <>
-                        {isImage || isVideo ? <span className="block h-1" /> : null}
-                        <span
-                          className={cn(
-                            (isImage || isVideo) && 'px-2 pb-1',
-                            message.pending && 'italic opacity-70',
-                          )}
-                        >
-                          <MessageText
-                            text={message.body}
-                            query={query}
-                            resolveMention={mentionResolver}
-                            onMentionClick={(target) =>
-                              onShowParticipant?.(target.id, target.name)
-                            }
-                          />
-                        </span>
-                      </>
+                    {message.interactive?.title ? (
+                      <p className="mb-1 text-[13.5px] font-semibold leading-snug">
+                        <EmojiText text={message.interactive.title} />
+                      </p>
                     ) : null}
+                    {message.interactive?.subtitle ? (
+                      <p className="mb-1 text-[12px] leading-snug opacity-80">
+                        <EmojiText text={message.interactive.subtitle} />
+                      </p>
+                    ) : null}
+                    {(() => {
+                      const showBodyText =
+                        showBody &&
+                        !message.poll &&
+                        !message.location &&
+                        !message.contacts &&
+                        !(
+                          message.interactive &&
+                          (message.body === message.interactive.title ||
+                            message.body === 'Interactive message')
+                        )
+                      const inlineCornerMeta =
+                        !isAudio &&
+                        !isSticker &&
+                        !overlayTime &&
+                        showBodyText &&
+                        !message.interactive
+                      const metaContent = !isAudio ? (
+                        <>
+                          {starred ? (
+                            <span
+                              aria-label="Starred message"
+                              title="Starred"
+                              className="shrink-0 self-center text-[10px] leading-none text-amber-300"
+                            >
+                              ★
+                            </span>
+                          ) : null}
+                          {message.edited ? (
+                            <span className="leading-none">Edited</span>
+                          ) : null}
+                          {message.failed ? (
+                            <span className="leading-none font-medium text-red-500">Not sent</span>
+                          ) : (
+                            <>
+                              <span className="leading-none">{formatClock(message.timestamp)}</span>
+                              {message.fromMe ? (
+                                <Ticks
+                                  ack={message.ack}
+                                  className={cn(
+                                    'h-[11px] w-[17px] shrink-0 self-center',
+                                    message.ack >= 3
+                                      ? 'text-[var(--wui-read-tick)] opacity-100'
+                                      : 'text-ink/50 dark:text-white/45 opacity-100',
+                                  )}
+                                />
+                              ) : null}
+                            </>
+                          )}
+                        </>
+                      ) : null
 
-                    {/* Audio meta (duration left / time right) lives inside
-                        MediaAudio; no separate time block below the player. */}
-                    {!isAudio ? (
-                      <span
-                        className={cn(
-                          // Stickers: time/ticks flow below-right, outside
-                          // the artwork (no bubble to sit inside), in ink-2
-                          // so they stay readable on the chat background.
-                          isSticker
-                            ? 'mt-1 flex items-center justify-end gap-1 pr-3.5 pb-2 text-[10px] leading-none text-ink-2 tabular-nums'
-                            : overlayTime
-                              // Media-only bubbles overlay the time on the
-                              // picture's bottom-right corner, native style.
-                              ? 'pointer-events-none absolute right-2 bottom-1.5 z-10 flex items-center gap-1 rounded-full bg-black/45 px-1.5 py-0.5 text-[10px] leading-none text-white shadow-sm tabular-nums'
-                              // Text/document/video bubbles float the meta at
-                              // the bottom-right of the last line instead of
-                              // letting it drop to the left of a new line. A
-                              // float anchors at the line top, so both rows are
-                              // nudged down: the clock onto the text baseline
-                              // and the ticks onto the clock's optical centre.
-                              : bodyHasNewline
-                                ? 'mt-0.5 flex items-center justify-end gap-1 text-[10px] leading-none tabular-nums'
-                                : 'float-right ml-2 flex h-4 translate-y-[3px] items-center gap-1 text-[10px] leading-none tabular-nums',
-                          compactMedia && !overlayTime && !isSticker && 'mr-[11px]',
-                          !isSticker &&
-                            !overlayTime &&
-                            (message.fromMe
-                              ? 'text-ink/60 dark:text-white/75'
-                              : 'text-ink-2'),
-                        )}
-                      >
-                        {starred ? (
-                          <span
-                            aria-label="Starred message"
-                            title="Starred"
-                            className="shrink-0 self-center text-[10px] leading-none text-amber-300"
-                          >
-                            ★
-                          </span>
-                        ) : null}
-                        {message.edited ? (
-                          <span className="leading-none">Edited</span>
-                        ) : null}
-                        {message.failed ? (
-                          <span className="leading-none font-medium text-red-500">Not sent</span>
-                        ) : (
-                          <>
-                            <span className="leading-none">{formatClock(message.timestamp)}</span>
-                            {message.fromMe ? (
-                              <Ticks
-                                ack={message.ack}
+                      return (
+                        <>
+                          {showBodyText ? (
+                            <>
+                              {isImage || isVideo ? <span className="block h-1" /> : null}
+                              <span
                                 className={cn(
-                                  'h-[11px] w-[17px] shrink-0 self-center',
-                                  message.ack >= 3
-                                    ? 'text-[var(--wui-read-tick)] opacity-100'
-                                    : 'text-ink/50 dark:text-white/45 opacity-100',
+                                  (isImage || isVideo) && 'px-2 pb-1',
+                                  message.pending && 'italic opacity-70',
                                 )}
-                              />
-                            ) : null}
-                          </>
-                        )}
-                      </span>
+                              >
+                                <MessageText
+                                  text={message.body}
+                                  query={query}
+                                  resolveMention={mentionResolver}
+                                  onMentionClick={(target) =>
+                                    onShowParticipant?.(target.id, target.name)
+                                  }
+                                />
+                                {inlineCornerMeta ? (
+                                  <span
+                                    aria-hidden="true"
+                                    className="invisible inline-flex select-none items-center gap-1 pl-2 text-[10px] leading-none tabular-nums"
+                                  >
+                                    {metaContent}
+                                  </span>
+                                ) : null}
+                              </span>
+                            </>
+                          ) : null}
+                          {message.interactive?.footer &&
+                          message.interactive.footer !== message.body ? (
+                            <p className="mt-1 text-[11.5px] leading-snug opacity-70">
+                              <EmojiText text={message.interactive.footer} />
+                            </p>
+                          ) : null}
+
+                          {/* Audio meta (duration left / time right) lives inside
+                              MediaAudio; no separate time block below the player. */}
+                          {!isAudio ? (
+                            <span
+                              className={cn(
+                                // Stickers: time/ticks flow below-right, outside
+                                // the artwork (no bubble to sit inside), in ink-2
+                                // so they stay readable on the chat background.
+                                isSticker
+                                  ? 'mt-1 flex items-center justify-end gap-1 pr-3.5 pb-2 text-[10px] leading-none text-ink-2 tabular-nums'
+                                  : overlayTime
+                                    // Media-only bubbles overlay the time on the
+                                    // picture's bottom-right corner, native style.
+                                    ? 'pointer-events-none absolute right-2 bottom-1.5 z-10 flex items-center gap-1 rounded-full bg-black/45 px-1.5 py-0.5 text-[10px] leading-none text-white shadow-sm tabular-nums'
+                                    : inlineCornerMeta
+                                      ? 'pointer-events-none absolute right-2.5 bottom-1.5 flex items-center gap-1 text-[10px] leading-none tabular-nums'
+                                      : 'mt-1 flex items-center justify-end gap-1 text-[10px] leading-none tabular-nums',
+                                compactMedia && !overlayTime && !isSticker && !inlineCornerMeta && 'mr-[11px]',
+                                !isSticker &&
+                                  !overlayTime &&
+                                  (message.fromMe
+                                    ? 'text-ink/60 dark:text-white/75'
+                                    : 'text-ink-2'),
+                              )}
+                            >
+                              {metaContent}
+                            </span>
+                          ) : null}
+                        </>
+                      )
+                    })()}
+                    {message.interactive && message.interactive.buttons.length > 0 ? (
+                      <div className="clear-both mt-2 flex flex-col gap-1 border-t border-black/10 pt-2 dark:border-white/10">
+                        {message.interactive.buttons.map((btn, idx) => {
+                          const btnKey = `${message.id}:${btn.index}:${idx}`
+                          const busy = replyingButtonKey === btnKey
+                          return (
+                            <button
+                              key={btnKey}
+                              type="button"
+                              disabled={busy}
+                              onClick={() => {
+                                if (btn.kind === 'url' && btn.url) {
+                                  const href = /^https?:\/\//i.test(btn.url)
+                                    ? btn.url
+                                    : `https://${btn.url}`
+                                  window.open(href, '_blank', 'noopener,noreferrer')
+                                  return
+                                }
+                                if (btn.kind === 'copy') {
+                                  const textToCopy = btn.copyCode || btn.label
+                                  void navigator.clipboard?.writeText(textToCopy).then(
+                                    () => toast.success('Copied'),
+                                    () => toast.error('Could not copy'),
+                                  )
+                                  return
+                                }
+                                if (btn.kind === 'call') {
+                                  const phone = btn.phone || btn.label
+                                  void navigator.clipboard?.writeText(phone).then(
+                                    () => toast.success('Phone number copied'),
+                                    () => toast.error('Could not copy'),
+                                  )
+                                  return
+                                }
+                                if (btn.kind === 'reply' && onReplyButton) {
+                                  setReplyingButtonKey(btnKey)
+                                  void Promise.resolve(onReplyButton(message, btn)).finally(() =>
+                                    setReplyingButtonKey((cur) => (cur === btnKey ? null : cur)),
+                                  )
+                                }
+                              }}
+                              className={cn(
+                                'flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-black/[0.06] px-3 py-1.5 text-[13px] font-medium text-accent transition-colors hover:bg-black/[0.10] active:scale-[0.99] disabled:opacity-50 dark:bg-white/[0.08] dark:hover:bg-white/[0.14]',
+                              )}
+                            >
+                              <EmojiText text={btn.label} />
+                            </button>
+                          )
+                        })}
+                      </div>
                     ) : null}
                     </div>
 
@@ -3779,9 +3924,14 @@ export function MessageList({
           )}
 
           {typing ? (
-            <div className="mt-1 flex justify-start">
-              <div className="relative flex items-center gap-1.5 rounded-[7.5px] rounded-bl-none bg-bubble px-3.5 py-2.5">
-                <BubbleTail outgoing={false} />
+            <div className={cn('mt-2 flex justify-start', group && 'ml-[38px]')}>
+              <div
+                className={cn(
+                  'relative flex items-center gap-1.5 rounded-[7.5px] bg-bubble px-3.5 py-2.5',
+                  group ? 'rounded-tl-none' : 'rounded-bl-none',
+                )}
+              >
+                <BubbleTail outgoing={false} top={group} />
                 <span className="typing-dot size-1.5 rounded-full bg-ink-2" />
                 <span className="typing-dot size-1.5 rounded-full bg-ink-2" />
                 <span className="typing-dot size-1.5 rounded-full bg-ink-2" />

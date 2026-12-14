@@ -11,6 +11,7 @@ import {
   GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog'
 import { GLASS_CARD_PROPS } from '../lib/glassSurface'
+import { useDrafts } from '../lib/drafts'
 import { GlassInput } from '@/components/liquid-glass/glass-input'
 import {
   GlassMenu,
@@ -81,6 +82,7 @@ const Row = memo(function Row({
   chat,
   active,
   picture,
+  draft,
   onSelect,
   onRequestAvatar,
   onContextMenu,
@@ -88,6 +90,7 @@ const Row = memo(function Row({
   chat: Chat
   active: boolean
   picture: string | null
+  draft?: string
   onSelect: (id: string) => void
   onRequestAvatar: (id: string) => void
   onContextMenu?: (chat: Chat, x: number, y: number) => void
@@ -156,6 +159,11 @@ const Row = memo(function Row({
             >
               {chat.typing ? (
                 <span className="text-accent">typing…</span>
+              ) : draft && !active ? (
+                <>
+                  <span className="font-medium text-accent">Draft: </span>
+                  <EmojiText text={draft.replace(/\s+/g, ' ').trim()} />
+                </>
               ) : (
                 <>
                   {chat.previewFromMe ? (
@@ -370,7 +378,11 @@ export function ChatList({
     return { archivedCount: archived, archivedUnreadCount: archivedUnread, unreadTotal: unread }
   }, [chats])
 
-  const previewTexts = useMemo(() => visible.map((chat) => chat.preview), [visible])
+  const drafts = useDrafts()
+  const previewTexts = useMemo(
+    () => visible.map((chat) => (chat.id !== activeId && drafts.get(chat.id)) || chat.preview),
+    [visible, drafts, activeId],
+  )
 
 
   return (
@@ -549,6 +561,7 @@ export function ChatList({
                   chat={chat}
                   active={chat.id === activeId}
                   picture={avatars[chat.id] ?? null}
+                  draft={drafts.get(chat.id)}
                   onSelect={onSelect}
                   onRequestAvatar={onRequestAvatar}
                   onContextMenu={(target, x, y) => setContextMenu({ chat: target, x, y })}

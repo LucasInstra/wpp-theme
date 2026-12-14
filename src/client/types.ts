@@ -75,6 +75,24 @@ export type LinkPreviewData = {
   thumbnail?: string
 }
 
+export type InteractiveButton = {
+  id: string
+  label: string
+  kind: 'reply' | 'url' | 'call' | 'copy' | 'list'
+  index: number
+  url?: string
+  phone?: string
+  copyCode?: string
+  source?: 'hydrated' | 'dynamic' | 'native_flow' | 'list'
+}
+
+export type InteractiveData = {
+  title?: string
+  subtitle?: string
+  footer?: string
+  buttons: InteractiveButton[]
+}
+
 export type Message = {
   id: string
   dedupeKey?: string
@@ -125,6 +143,7 @@ export type Message = {
   location?: LocationData
   contacts?: ContactCardData[]
   linkPreview?: LinkPreviewData
+  interactive?: InteractiveData
 }
 
 export type Me = {
@@ -295,6 +314,7 @@ export type WaClient = {
     options: string[],
     selectableCount?: number,
   ): Promise<Message>
+  replyToButton?(chatId: string, messageId: string, button: InteractiveButton): Promise<void>
   getCalls(): Promise<CallRecord[]>
   startCall(chatId: string, video: boolean): Promise<void>
   listStatuses(): Promise<StatusEntry[]>

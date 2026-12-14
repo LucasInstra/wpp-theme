@@ -5,6 +5,7 @@ import type {
   ChatInfo,
   ChatInfoParticipant,
   ContactEntry,
+  InteractiveButton,
   Message,
   SendMediaOptions,
   SendTextOptions,
@@ -53,6 +54,7 @@ type Props = {
   onSendPoll?: (name: string, options: string[], selectableCount?: number) => Promise<void>
   onSendAudio: (blob: Blob, options?: SendMediaOptions) => Promise<void>
   onSendSticker: (blob: Blob, options?: SendMediaOptions) => Promise<void>
+  onReplyButton?: (message: Message, button: InteractiveButton) => void | Promise<void>
   onGetChatInfo: (chatId: string) => Promise<ChatInfo>
   onLoadChatMedia?: (chatId: string) => Promise<Message[]>
   onShowParticipant?: (id: string, name?: string) => void
@@ -176,6 +178,7 @@ export function Conversation({
   onSendPoll,
   onSendAudio,
   onSendSticker,
+  onReplyButton,
   onGetChatInfo,
   onLoadChatMedia,
   onShowParticipant,
@@ -460,6 +463,7 @@ export function Conversation({
         query={messageQuery}
         onReact={onReact}
         onReply={startReply}
+        onReplyButton={onReplyButton}
         onEdit={onEditMessage ? startEdit : undefined}
         onRetryMessage={onRetryMessage}
         onDismissFailed={onDismissFailed}

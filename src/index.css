@@ -431,3 +431,8 @@ body *::-webkit-scrollbar-thumb:active {
 body *::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* Prevent WhatsApp Web's unlayered green link rules from leaking into our UI. */
+#wui-root a:not([class*='text-']) {
+  color: inherit;
+}
